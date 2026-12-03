@@ -1,8 +1,8 @@
 <?php
 
 class PenggunaModel {
-    private $db;
-    private $table = 'pengguna';
+    private PDO $db;
+    private string $table = 'pengguna';
 
     public function __construct($pdo) {
         if (!$pdo instanceof PDO) {
@@ -12,7 +12,7 @@ class PenggunaModel {
     }
 
     // Ambil semua data pengguna
-    public function getAll() {
+    public function getAll(): array {
         $sql = "SELECT id, nama_lengkap, email, no_telepon, nama_pengguna, role, status, created_at, updated_at
                 FROM {$this->table} ORDER BY id DESC";
         $stmt = $this->db->prepare($sql);
@@ -21,7 +21,7 @@ class PenggunaModel {
     }
 
     // Cari pengguna berdasarkan ID
-    public function findById($id) {
+    public function findById(int $id): ?array {
         $sql = "SELECT id, nama_lengkap, email, no_telepon, nama_pengguna, role, status, created_at, updated_at
                 FROM {$this->table} WHERE id = :id LIMIT 1";
         $stmt = $this->db->prepare($sql);
@@ -31,18 +31,19 @@ class PenggunaModel {
     }
 
     // Cari pengguna berdasarkan username atau email (digunakan untuk login)
-    public function findByUsernameOrEmail($usernameOrEmail) {
+    public function findByUsernameOrEmail(string $usernameOrEmail): ?array {
         $sql = "SELECT * FROM {$this->table} WHERE nama_pengguna = :username OR email = :email LIMIT 1";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
             'username' => $usernameOrEmail,
             'email'    => $usernameOrEmail
         ]);
-        return $stmt->fetch();
+        $row = $stmt->fetch();
+        return $row ?: null;
     }
 
     // Cek apakah nama_pengguna atau email sudah dipakai pengguna lain
-    public function existsByUsernameOrEmail($username, $email, $excludeId = null) {
+    public function existsByUsernameOrEmail(string $username, string $email, ?int $excludeId = null): bool {
         $sql = "SELECT id FROM {$this->table} WHERE (nama_pengguna = :username OR email = :email)";
         $params = [
             'username' => $username,
@@ -61,7 +62,7 @@ class PenggunaModel {
     }
 
     // Tambah pengguna baru
-    public function create($data) {
+    public function create(array $data): bool {
         $sql = "INSERT INTO {$this->table} (nama_lengkap, email, no_telepon, nama_pengguna, kata_sandi, role, status) 
                 VALUES (:nama_lengkap, :email, :no_telepon, :nama_pengguna, :kata_sandi, :role, :status)";
         
@@ -71,14 +72,14 @@ class PenggunaModel {
             'email'         => $data['email'],
             'no_telepon'    => $data['no_telepon'],
             'nama_pengguna' => $data['nama_pengguna'],
-            'kata_sandi'    => password_hash($data['kata_sandi'], PASSWORD_DEFAULT),
-            'role'          => $data['role'] ?? 'Pegawai',
+            'kata_sandi'    => password_hash((string) $data['kata_sandi'], PASSWORD_DEFAULT),
+            'role'          => $data['role'] ?? 'Pemilik',
             'status'        => $data['status'] ?? 'Aktif'
         ]);
     }
 
     // Update data pengguna
-    public function update($id, $data) {
+    public function update(int $id, array $data): bool {
         if (!empty($data['kata_sandi'])) {
             $sql = "UPDATE {$this->table} SET 
                     nama_lengkap = :nama_lengkap, 
@@ -97,9 +98,9 @@ class PenggunaModel {
                 'email'         => $data['email'],
                 'no_telepon'    => $data['no_telepon'],
                 'nama_pengguna' => $data['nama_pengguna'],
-                'kata_sandi'    => password_hash($data['kata_sandi'], PASSWORD_DEFAULT),
-                'role'          => $data['role'],
-                'status'        => $data['status']
+                'kata_sandi'    => password_hash((string) $data['kata_sandi'], PASSWORD_DEFAULT),
+                'role'          => $data['role'] ?? 'Pemilik',
+                'status'        => $data['status'] ?? 'Aktif'
             ];
         } else {
             $sql = "UPDATE {$this->table} SET 
@@ -118,8 +119,8 @@ class PenggunaModel {
                 'email'         => $data['email'],
                 'no_telepon'    => $data['no_telepon'],
                 'nama_pengguna' => $data['nama_pengguna'],
-                'role'          => $data['role'],
-                'status'        => $data['status']
+                'role'          => $data['role'] ?? 'Pemilik',
+                'status'        => $data['status'] ?? 'Aktif'
             ];
         }
 
@@ -128,7 +129,7 @@ class PenggunaModel {
     }
 
     // Hapus pengguna
-    public function delete($id) {
+    public function delete(int $id): bool {
         $sql = "DELETE FROM {$this->table} WHERE id = :id";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute(['id' => $id]);

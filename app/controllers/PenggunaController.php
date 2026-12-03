@@ -83,7 +83,7 @@ class PenggunaController {
         $noTelepon    = trim($post['no_telepon'] ?? '');
         $namaPengguna = trim($post['nama_pengguna'] ?? '');
         $kataSandi    = (string) ($post['kata_sandi'] ?? '');
-        $role         = $post['role'] ?? 'Pegawai';
+        $role         = $post['role'] ?? 'Pemilik';
         $status       = $post['status'] ?? 'Aktif';
 
         if ($namaLengkap === '' || mb_strlen($namaLengkap) > 100) {
@@ -110,7 +110,7 @@ class PenggunaController {
             return 'Kata sandi baru minimal 6 karakter.';
         }
 
-        if (!in_array($role, ['Admin', 'Pegawai'], true)) {
+        if (!in_array($role, ['Admin', 'Pemilik'], true)) {
             return 'Role pengguna tidak valid.';
         }
 
@@ -127,7 +127,7 @@ class PenggunaController {
             'email'         => trim($post['email']),
             'no_telepon'    => trim($post['no_telepon']),
             'nama_pengguna' => trim($post['nama_pengguna']),
-            'role'          => $post['role'] ?? 'Pegawai',
+            'role'          => $post['role'] ?? 'Pemilik',
             'status'        => $post['status'] ?? 'Aktif',
         ];
 

@@ -164,6 +164,12 @@ switch ($action) {
         $modelPakaianController->index();
         break;
 
+    case 'model_pakaian_create':
+        cekLogin();
+        $modelPakaianController = new ModelPakaianController($pdo);
+        $modelPakaianController->create();
+        break;
+
     case 'model_pakaian_store':
         cekLogin();
         $modelPakaianController = new ModelPakaianController($pdo);

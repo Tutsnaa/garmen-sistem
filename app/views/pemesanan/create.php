@@ -37,14 +37,14 @@ require_once __DIR__ . '/../layout/navbar.php';
 }
 
 .step-pill.active {
-    background-color: var(--primary-color);
-    border-color: var(--primary-color);
+    background-color: var(--primary-color, #2b5748);
+    border-color: var(--primary-color, #2b5748);
     color: #ffffff;
 }
 
 .step-pill.done {
-    border-color: var(--primary-color);
-    color: var(--primary-color);
+    border-color: var(--primary-color, #2b5748);
+    color: var(--primary-color, #2b5748);
     background-color: #eef5f2;
 }
 
@@ -67,16 +67,64 @@ require_once __DIR__ . '/../layout/navbar.php';
     border-radius: 0.6rem;
     padding: 0.6rem 0.75rem;
 }
+
+.member-search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1050;
+    max-height: 240px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #ced4da;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+    margin-top: 0.25rem;
+}
+
+.member-search-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #f1f3f5;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.875rem;
+    color: #212529;
+    cursor: pointer;
+}
+
+.member-search-item:last-child {
+    border-bottom: 0;
+}
+
+.member-search-item:hover,
+.member-search-item:focus {
+    background-color: #eef5f2;
+    color: var(--primary-color, #2b5748);
+}
+
+.model-row-selectable {
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.model-row-selectable.selected-model-row {
+    background-color: #eef5f2 !important;
+}
 </style>
 
 <div class="container my-5">
     <!-- Header Halaman -->
     <div class="p-4 bg-white rounded-4 shadow-sm border-start border-4 mb-4"
-        style="border-color: var(--primary-color) !important;">
+        style="border-color: var(--primary-color, #2b5748) !important;">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <h3 class="fw-bold text-dark mb-1">
-                    <i class="fa-solid fa-file-invoice me-2" style="color: var(--primary-color);"></i>Buat Pemesanan
+                    <i class="fa-solid fa-file-invoice me-2" style="color: var(--primary-color, #2b5748);"></i>Buat
+                    Pemesanan
                     Baru
                 </h3>
                 <p class="text-muted small mb-0">
@@ -135,11 +183,12 @@ require_once __DIR__ . '/../layout/navbar.php';
                 <!-- Mode Pilih Member Terdaftar -->
                 <div id="panelMemberAda">
                     <div class="row g-3">
-                        <div class="col-md-6">
+                        <div class="col-md-6 position-relative">
                             <label for="cariMember" class="form-label fw-semibold">Cari Member (Nama / PIC / No.
                                 Telepon)</label>
-                            <input type="text" id="cariMember" class="form-control"
+                            <input type="text" id="cariMember" class="form-control" autocomplete="off"
                                 placeholder="Ketik nama member, PIC, atau no. HP...">
+                            <div id="hasilCariMember" class="member-search-results d-none"></div>
                         </div>
                         <div class="col-md-6">
                             <label for="selectMember" class="form-label fw-semibold">
@@ -148,12 +197,19 @@ require_once __DIR__ . '/../layout/navbar.php';
                             <select name="id_member" id="selectMember" class="form-select">
                                 <option value="">-- Pilih Member --</option>
                                 <?php foreach ($members as $m): ?>
+                                <?php
+                                    $namaLengkap = (string) ($m['nama_lengkap'] ?? '');
+                                    $namaPic     = (string) ($m['nama_pic'] ?? '');
+                                    $noTelepon   = (string) ($m['no_telepon'] ?? '');
+                                    $labelTampil = $namaLengkap
+                                        . ($namaPic !== '' ? ' (PIC: ' . $namaPic . ')' : '')
+                                        . ($noTelepon !== '' ? ' - ' . $noTelepon : '');
+                                ?>
                                 <option value="<?= (int) $m['id']; ?>"
-                                    data-nama="<?= htmlspecialchars($m['nama_lengkap'] ?? '', ENT_QUOTES); ?>"
-                                    data-search="<?= htmlspecialchars(strtolower(($m['nama_lengkap'] ?? '') . ' ' . ($m['nama_pic'] ?? '') . ' ' . ($m['no_telepon'] ?? '')), ENT_QUOTES); ?>">
-                                    <?= htmlspecialchars($m['nama_lengkap'] ?? ''); ?>
-                                    <?= !empty($m['nama_pic']) ? ' (PIC: ' . htmlspecialchars($m['nama_pic']) . ')' : ''; ?>
-                                    <?= !empty($m['no_telepon']) ? ' - ' . htmlspecialchars($m['no_telepon']) : ''; ?>
+                                    data-nama="<?= htmlspecialchars($namaLengkap, ENT_QUOTES); ?>"
+                                    data-label="<?= htmlspecialchars($labelTampil, ENT_QUOTES); ?>"
+                                    data-search="<?= htmlspecialchars(strtolower($namaLengkap . ' ' . $namaPic . ' ' . $noTelepon), ENT_QUOTES); ?>">
+                                    <?= htmlspecialchars($labelTampil); ?>
                                 </option>
                                 <?php endforeach; ?>
                             </select>
@@ -215,55 +271,121 @@ require_once __DIR__ . '/../layout/navbar.php';
 
             <div class="card-body p-4 p-md-5">
                 <input type="hidden" name="model_mode" id="modelMode" value="existing">
+                <input type="hidden" name="items[0][id_model_pakaian]" id="selectedModelId" value="">
 
                 <!-- Ringkasan Member Terpilih dari Slide 1 -->
-                <div class="p-3 rounded-3 border mb-4" style="background-color: #f4f7f6;">
-                    <div class="small text-muted">Member dari tahap sebelumnya:</div>
-                    <div class="fw-bold text-dark" id="ringkasanMemberSlide2">-</div>
+                <div class="p-3 rounded-3 border mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                    style="background-color: #f4f7f6;">
+                    <div>
+                        <div class="small text-muted">Member dari tahap sebelumnya:</div>
+                        <div class="fw-bold text-dark" id="ringkasanMemberSlide2">-</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-muted">Model terpilih:</div>
+                        <div class="fw-bold" style="color: var(--primary-color, #2b5748);"
+                            id="ringkasanModelTerpilihSlide2">
+                            Belum dipilih</div>
+                    </div>
                 </div>
 
-                <!-- Mode Pilih Model Pakaian yang Sudah Ada -->
+                <!-- Mode Daftar Tabel Model Pakaian Milik Member -->
                 <div id="panelModelAda">
-                    <div class="row g-3 align-items-end">
-                        <div class="col-md-6">
-                            <label for="cariModel" class="form-label fw-semibold">Cari Model Pakaian</label>
-                            <input type="text" id="cariModel" class="form-control"
-                                placeholder="Ketik nama model pakaian...">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h6 class="fw-bold text-dark mb-1">
+                                <i class="fa-solid fa-shirt me-1"
+                                    style="color: var(--primary-color, #2b5748);"></i>Daftar Model
+                                Pakaian Member
+                            </h6>
+                            <p class="text-muted small mb-0">
+                                Pilih model pakaian yang pernah dibuat oleh member ini untuk dipesan kembali.
+                            </p>
                         </div>
-                        <div class="col-md-6">
-                            <label for="selectModelSlide" class="form-label fw-semibold">
-                                Pilih Model Pakaian <span class="text-danger">*</span>
-                            </label>
-                            <select name="items[0][id_model_pakaian]" id="selectModelSlide" class="form-select">
-                                <option value="" data-harga="0" data-ukuran="" data-detail="[]" data-nama="">
-                                    -- Pilih Model Pakaian --
-                                </option>
+                        <div style="min-width: 250px;">
+                            <input type="text" id="cariModel" class="form-control form-control-sm"
+                                placeholder="Filter nama model, kategori, atau ukuran...">
+                        </div>
+                    </div>
+
+                    <div class="table-responsive border rounded-3">
+                        <table class="table table-hover table-bordered align-middle mb-0 ukuran-table"
+                            id="tabelModelMember">
+                            <thead>
+                                <tr>
+                                    <th style="width: 6%;" class="text-center">No</th>
+                                    <th>Nama Model</th>
+                                    <th>Kategori</th>
+                                    <th>Ukuran Tersedia</th>
+                                    <th class="text-end">Harga Dasar</th>
+                                    <th>Catatan</th>
+                                    <th style="width: 14%;" class="text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyModelMember">
                                 <?php foreach ($modelPakaians as $mp): ?>
                                 <?php
                                     $detailRaw = $mp['detail_ukuran'] ?? '[]';
                                     if (is_array($detailRaw)) {
                                         $detailRaw = json_encode($detailRaw, JSON_UNESCAPED_UNICODE);
                                     }
+                                    $modelMemberId = (string) ($mp['id_member'] ?? $mp['member_id'] ?? '');
+                                    $hargaDasarVal = (float) ($mp['harga_dasar'] ?? 0);
+                                    $kategoriVal   = strtolower((string) ($mp['kategori'] ?? 'atasan'));
+                                    $ukuranVal     = (string) ($mp['ukuran_dasar'] ?? $mp['ukuran'] ?? '');
+                                    $catatanVal    = (string) ($mp['catatan'] ?? '');
                                 ?>
-                                <option value="<?= (int) $mp['id']; ?>"
+                                <tr class="model-row-selectable" data-model-id="<?= (int) $mp['id']; ?>"
+                                    data-member-id="<?= htmlspecialchars($modelMemberId, ENT_QUOTES); ?>"
+                                    data-kategori="<?= htmlspecialchars($kategoriVal, ENT_QUOTES); ?>"
                                     data-nama="<?= htmlspecialchars($mp['nama_model'] ?? '', ENT_QUOTES); ?>"
-                                    data-harga="<?= htmlspecialchars((string) ($mp['harga_dasar'] ?? 0), ENT_QUOTES); ?>"
-                                    data-ukuran="<?= htmlspecialchars((string) ($mp['ukuran'] ?? ''), ENT_QUOTES); ?>"
+                                    data-harga="<?= htmlspecialchars((string) $hargaDasarVal, ENT_QUOTES); ?>"
+                                    data-ukuran="<?= htmlspecialchars($ukuranVal, ENT_QUOTES); ?>"
                                     data-detail="<?= htmlspecialchars((string) $detailRaw, ENT_QUOTES); ?>"
-                                    data-search="<?= htmlspecialchars(strtolower(($mp['nama_model'] ?? '') . ' ' . ($mp['ukuran'] ?? '')), ENT_QUOTES); ?>">
-                                    <?= htmlspecialchars($mp['nama_model'] ?? ''); ?>
-                                    <?= !empty($mp['ukuran']) ? ' [' . htmlspecialchars($mp['ukuran']) . ']' : ''; ?>
-                                </option>
+                                    data-search="<?= htmlspecialchars(strtolower(($mp['nama_model'] ?? '') . ' ' . $kategoriVal . ' ' . $ukuranVal . ' ' . $catatanVal), ENT_QUOTES); ?>">
+                                    <td class="text-center row-num"></td>
+                                    <td class="fw-semibold text-dark"><?= htmlspecialchars($mp['nama_model'] ?? '-'); ?>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border text-capitalize">
+                                            <?= htmlspecialchars($kategoriVal); ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <?php if ($ukuranVal !== ''): ?>
+                                        <span
+                                            class="badge bg-light text-dark border"><?= htmlspecialchars($ukuranVal); ?></span>
+                                        <?php else: ?>
+                                        <span class="text-muted small">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end fw-semibold">Rp
+                                        <?= number_format($hargaDasarVal, 0, ',', '.'); ?></td>
+                                    <td class="small text-muted">
+                                        <?= htmlspecialchars($catatanVal !== '' ? $catatanVal : '-'); ?></td>
+                                    <td class="text-center">
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-success px-3 btn-pilih-model">
+                                            Pilih
+                                        </button>
+                                    </td>
+                                </tr>
                                 <?php endforeach; ?>
-                            </select>
-                        </div>
+
+                                <tr id="rowKosongModelMember" class="d-none">
+                                    <td colspan="7" class="text-center py-4 text-muted small">
+                                        Belum ada riwayat model pakaian untuk member ini. Klik <strong>Tambah Model
+                                            Baru</strong> di kanan atas untuk membuat model baru.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
                 <!-- Mode Tambah Model Baru -->
                 <div id="panelModelBaru" class="d-none">
                     <div class="row g-3 mb-4">
-                        <div class="col-md-6">
+                        <div class="col-md-5">
                             <label for="newNamaModel" class="form-label fw-semibold">
                                 Nama Model <span class="text-danger">*</span>
                             </label>
@@ -271,8 +393,19 @@ require_once __DIR__ . '/../layout/navbar.php';
                                 maxlength="100" placeholder="Contoh: Kemeja Kerja Lengan Panjang">
                         </div>
 
+                        <div class="col-md-3">
+                            <label for="newKategoriModel" class="form-label fw-semibold">
+                                Kategori <span class="text-danger">*</span>
+                            </label>
+                            <select id="newKategoriModel" name="new_model[kategori]" class="form-select">
+                                <option value="atasan" selected>Atasan (Baju/Kemeja)</option>
+                                <option value="bawahan">Bawahan (Celana/Rok)</option>
+                                <option value="terusan">Terusan (Gamis/Dress)</option>
+                            </select>
+                        </div>
+
                         <!-- Member otomatis sinkron dari Slide 1 -->
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label for="newModelMember" class="form-label fw-semibold">
                                 Member <span class="badge bg-secondary fw-normal ms-1">Otomatis dari Slide 1</span>
                             </label>
@@ -296,7 +429,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                                 <input type="text" id="newHargaDasarDisplay" class="form-control text-end"
                                     inputmode="numeric" value="0" autocomplete="off">
                             </div>
-                            <input type="hidden" id="newHargaDasar" name="new_model[harga_dasar]" value="0.00">
+                            <input type="hidden" id="newHargaDasar" name="new_model[harga_dasar]" value="0">
                         </div>
 
                         <div class="col-md-6">
@@ -313,21 +446,32 @@ require_once __DIR__ . '/../layout/navbar.php';
                         </div>
                     </div>
 
-                    <!-- Tabel Detail Ukuran (Awalnya Kosong, Muncul Saat Klik Tambah Ukuran) -->
+                    <!-- Tabel Detail Ukuran Multi-Size -->
                     <div class="pt-3 border-top">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                             <div>
                                 <h6 class="fw-bold text-dark mb-1">
-                                    <i class="fa-solid fa-ruler me-1" style="color: var(--primary-color);"></i>Detail
-                                    Ukuran
+                                    <i class="fa-solid fa-ruler me-1"
+                                        style="color: var(--primary-color, #2b5748);"></i>Rincian
+                                    Ukuran per Size
                                 </h6>
                                 <p class="text-muted small mb-0">
-                                    Klik <strong>Tambah Ukuran</strong> untuk menambahkan ukuran dan rincian dimensinya.
+                                    Klik <strong>Blok Ukuran</strong> untuk membuat bagian sesuai kategori atau
+                                    <strong>1 Baris</strong> untuk menambah manual.
                                 </p>
                             </div>
-                            <button type="button" class="btn btn-custom btn-sm px-3 py-2" id="btnTambahUkuranModel">
-                                <i class="fa-solid fa-plus me-1"></i> Tambah Ukuran
-                            </button>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <input type="text" id="inputNewModelSizeLabel" class="form-control form-control-sm"
+                                    style="width: 120px;" placeholder="Size (S/M/L)">
+                                <button type="button" class="btn btn-custom btn-sm px-3 py-2"
+                                    id="btnTambahBlokUkuranModel">
+                                    <i class="fa-solid fa-layer-group me-1"></i> Blok Ukuran
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-2"
+                                    id="btnTambahUkuranModel">
+                                    <i class="fa-solid fa-plus me-1"></i> 1 Baris
+                                </button>
+                            </div>
                         </div>
 
                         <div class="table-responsive border rounded-3">
@@ -336,17 +480,17 @@ require_once __DIR__ . '/../layout/navbar.php';
                                 <thead>
                                     <tr>
                                         <th style="width: 16%;">Ukuran</th>
-                                        <th>Lebar Dada (cm)</th>
-                                        <th>Panjang Baju (cm)</th>
-                                        <th>Panjang Lengan (cm)</th>
-                                        <th>Keterangan</th>
-                                        <th style="width: 8%;" class="text-center">Aksi</th>
+                                        <th style="width: 32%;">Nama Bagian</th>
+                                        <th style="width: 20%;">Ukuran (cm)</th>
+                                        <th style="width: 22%;">Jenis Ukuran</th>
+                                        <th style="width: 10%;" class="text-center">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tbodyUkuranModel">
                                     <tr id="rowKosongUkuranModel">
-                                        <td colspan="6" class="text-center py-4 text-muted small">
-                                            Belum ada baris ukuran. Klik <strong>Tambah Ukuran</strong> untuk mengisi.
+                                        <td colspan="5" class="text-center py-4 text-muted small">
+                                            Belum ada rincian ukuran. Klik <strong>Blok Ukuran</strong> atau <strong>1
+                                                Baris</strong> untuk mengisi.
                                         </td>
                                     </tr>
                                 </tbody>
@@ -354,6 +498,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                         </div>
                     </div>
 
+                    <input type="hidden" name="new_model[ukuran_dasar]" id="newModelUkuranDasar" value="">
                     <input type="hidden" name="new_model[ukuran]" id="newModelUkuranRingkas" value="">
                     <input type="hidden" name="new_model[detail_ukuran_json]" id="newModelDetailJson" value="[]">
                 </div>
@@ -414,7 +559,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                             <input type="text" id="itemHargaDisplay" class="form-control text-end" inputmode="numeric"
                                 value="0" autocomplete="off">
                         </div>
-                        <input type="hidden" name="items[0][harga_satuan]" id="itemHarga" value="0.00">
+                        <input type="hidden" name="items[0][harga_satuan]" id="itemHarga" value="0">
                     </div>
 
                     <div class="col-md-3">
@@ -424,7 +569,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                             <input type="text" id="itemSubtotalDisplay" class="form-control bg-light text-end fw-bold"
                                 value="0" readonly>
                         </div>
-                        <input type="hidden" name="items[0][subtotal_harga]" id="itemSubtotal" value="0.00">
+                        <input type="hidden" name="items[0][subtotal_harga]" id="itemSubtotal" value="0">
                     </div>
 
                     <div class="col-12">
@@ -448,7 +593,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                             <input type="text" id="totalHargaKeseluruhanDisplay"
                                 class="form-control fw-bold bg-light text-end" value="0" readonly>
                         </div>
-                        <input type="hidden" name="total_harga_keseluruhan" id="totalHargaKeseluruhan" value="0.00">
+                        <input type="hidden" name="total_harga_keseluruhan" id="totalHargaKeseluruhan" value="0">
                     </div>
                 </div>
             </div>
@@ -494,6 +639,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                                 <label for="statusPemesanan" class="form-label fw-semibold">Status Pemesanan</label>
                                 <select id="statusPemesanan" name="status_pemesanan" class="form-select">
                                     <option value="Pending" selected>Pending</option>
+                                    <option value="Sedang Diproses">Sedang Diproses</option>
                                     <option value="Sedang Dijahit">Sedang Dijahit</option>
                                     <option value="Selesai">Selesai</option>
                                 </select>
@@ -544,7 +690,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                                     <input type="text" id="jumlahBayarDisplay" class="form-control text-end"
                                         inputmode="numeric" value="0" autocomplete="off">
                                 </div>
-                                <input type="hidden" name="jumlah_bayar" id="jumlahBayar" value="0.00">
+                                <input type="hidden" name="jumlah_bayar" id="jumlahBayar" value="0">
                             </div>
                             <div class="col-md-6">
                                 <label for="buktiPembayaran" class="form-label fw-semibold">Bukti Pembayaran</label>
@@ -588,26 +734,34 @@ document.addEventListener('DOMContentLoaded', function() {
     const panelMemberAda = document.getElementById('panelMemberAda');
     const panelMemberBaru = document.getElementById('panelMemberBaru');
     const cariMember = document.getElementById('cariMember');
+    const hasilCariMember = document.getElementById('hasilCariMember');
     const selectMember = document.getElementById('selectMember');
     const memberKosongAlert = document.getElementById('memberKosongAlert');
     const newMemberNama = document.getElementById('newMemberNama');
     const ringkasanMemberSlide2 = document.getElementById('ringkasanMemberSlide2');
+    const ringkasanModelTerpilihSlide2 = document.getElementById('ringkasanModelTerpilihSlide2');
     const newModelMember = document.getElementById('newModelMember');
 
     // Model controls
     const modelMode = document.getElementById('modelMode');
+    const selectedModelId = document.getElementById('selectedModelId');
     const btnModeModelAda = document.getElementById('btnModeModelAda');
     const btnModeModelBaru = document.getElementById('btnModeModelBaru');
     const panelModelAda = document.getElementById('panelModelAda');
     const panelModelBaru = document.getElementById('panelModelBaru');
     const cariModel = document.getElementById('cariModel');
-    const selectModelSlide = document.getElementById('selectModelSlide');
+    const tbodyModelMember = document.getElementById('tbodyModelMember');
+    const rowKosongModelMember = document.getElementById('rowKosongModelMember');
     const newNamaModel = document.getElementById('newNamaModel');
+    const newKategoriModel = document.getElementById('newKategoriModel');
     const newHargaDasar = document.getElementById('newHargaDasar');
     const newHargaDasarDisplay = document.getElementById('newHargaDasarDisplay');
+    const inputNewModelSizeLabel = document.getElementById('inputNewModelSizeLabel');
+    const btnTambahBlokUkuranModel = document.getElementById('btnTambahBlokUkuranModel');
     const btnTambahUkuranModel = document.getElementById('btnTambahUkuranModel');
     const tbodyUkuranModel = document.getElementById('tbodyUkuranModel');
     const rowKosongUkuranModel = document.getElementById('rowKosongUkuranModel');
+    const newModelUkuranDasar = document.getElementById('newModelUkuranDasar');
     const newModelUkuranRingkas = document.getElementById('newModelUkuranRingkas');
     const newModelDetailJson = document.getElementById('newModelDetailJson');
 
@@ -635,6 +789,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const btnAcakKode = document.getElementById('btnAcakKode');
 
     let currentStep = 1;
+    let lastFilteredMemberId = null;
+    let lastAppliedModelKey = '';
+    let isSavingNewModel = false;
+
+    const templateBagian = {
+        atasan: ['Lingkar Dada', 'Lebar Bahu', 'Panjang Baju', 'Panjang Lengan'],
+        bawahan: ['Lingkar Pinggang', 'Lingkar Pinggul', 'Lingkar Paha', 'Panjang Celana'],
+        terusan: ['Lingkar Dada', 'Lebar Bahu', 'Lingkar Pinggang', 'Panjang Baju', 'Panjang Lengan']
+    };
 
     function parseRupiah(val) {
         const cleaned = String(val || '').replace(/[^0-9]/g, '');
@@ -650,7 +813,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!displayEl || !hiddenEl) return;
         displayEl.addEventListener('input', function() {
             const angka = parseRupiah(this.value);
-            hiddenEl.value = angka.toFixed(2);
+            hiddenEl.value = String(angka);
             this.value = formatRupiah(angka);
             if (typeof onChangeCallback === 'function') {
                 onChangeCallback(angka);
@@ -660,7 +823,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function setRupiahPair(displayEl, hiddenEl, angka) {
         const cleanNum = Math.max(0, Math.round(Number(angka) || 0));
-        if (hiddenEl) hiddenEl.value = cleanNum.toFixed(2);
+        if (hiddenEl) hiddenEl.value = String(cleanNum);
         if (displayEl) displayEl.value = formatRupiah(cleanNum);
     }
 
@@ -713,8 +876,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (stepNum === 2) {
             sinkronkanMemberKeSlide2();
+            filterModelTableBySelectedMember();
         } else if (stepNum === 3) {
             terapkanModelKeSlide3();
+            if ((parseInt(itemJumlah.value || '0', 10) || 0) <= 0) {
+                itemJumlah.value = '1';
+                hitungTotalSlide3();
+            }
         }
     }
 
@@ -741,9 +909,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     newNamaModel.focus();
                     return false;
                 }
-            } else if (!selectModelSlide.value) {
-                showAlert('Silakan pilih model pakaian terlebih dahulu.');
-                selectModelSlide.focus();
+            } else if (!selectedModelId.value) {
+                showAlert(
+                    'Silakan klik tombol Pilih pada salah satu model pakaian di tabel atau beralih ke mode Tambah Model Baru.'
+                );
                 return false;
             }
         }
@@ -761,12 +930,137 @@ document.addEventListener('DOMContentLoaded', function() {
         return true;
     }
 
-    document.querySelectorAll('.btn-next-slide').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const next = parseInt(this.getAttribute('data-next'), 10);
-            if (validateStep(currentStep)) {
-                goToStep(next);
+    const modelTableRows = tbodyModelMember ?
+        Array.from(tbodyModelMember.querySelectorAll('tr.model-row-selectable')) : [];
+
+    function tambahBarisModelKeTabel(modelObj) {
+        if (!tbodyModelMember || !modelObj || !modelObj.id) return;
+
+        const existingRow = modelTableRows.find(
+            r => String(r.getAttribute('data-model-id') || '') === String(modelObj.id)
+        );
+        if (existingRow) {
+            selectModelRow(existingRow);
+            return;
+        }
+
+        const tr = document.createElement('tr');
+        tr.className = 'model-row-selectable';
+        tr.setAttribute('data-model-id', String(modelObj.id));
+        tr.setAttribute('data-member-id', modelObj.id_member ? String(modelObj.id_member) : '');
+        tr.setAttribute('data-kategori', String(modelObj.kategori || 'atasan'));
+        tr.setAttribute('data-nama', String(modelObj.nama_model || '-'));
+        tr.setAttribute('data-harga', String(modelObj.harga_dasar || 0));
+        tr.setAttribute('data-ukuran', String(modelObj.ukuran_dasar || ''));
+        tr.setAttribute('data-detail', '[]');
+        tr.setAttribute(
+            'data-search',
+            `${modelObj.nama_model || ''} ${modelObj.kategori || ''} ${modelObj.ukuran_dasar || ''} ${modelObj.catatan || ''}`
+            .toLowerCase()
+        );
+
+        tr.innerHTML = `
+            <td class="text-center row-num"></td>
+            <td class="fw-semibold text-dark">${escapeHtml(modelObj.nama_model || '-')}</td>
+            <td><span class="badge bg-light text-dark border text-capitalize">${escapeHtml(modelObj.kategori || 'atasan')}</span></td>
+            <td>${modelObj.ukuran_dasar ? `<span class="badge bg-light text-dark border">${escapeHtml(modelObj.ukuran_dasar)}</span>` : '<span class="text-muted small">-</span>'}</td>
+            <td class="text-end fw-semibold">Rp ${formatRupiah(modelObj.harga_dasar || 0)}</td>
+            <td class="small text-muted">${escapeHtml(modelObj.catatan || '-')}</td>
+            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-success px-3 btn-pilih-model">Pilih</button></td>
+        `;
+
+        tr.addEventListener('click', function() {
+            selectModelRow(this);
+        });
+
+        tbodyModelMember.prepend(tr);
+        modelTableRows.unshift(tr);
+        filterModelTableBySelectedMember();
+        selectModelRow(tr);
+    }
+
+    async function simpanModelBaruKeServer(btnNextEl) {
+        sinkronkanUkuranModelBaru();
+
+        const namaModel = (newNamaModel.value || '').trim();
+        if (!namaModel) {
+            showAlert('Nama model pakaian wajib diisi.');
+            newNamaModel.focus();
+            return false;
+        }
+
+        const fd = new FormData();
+        fd.append('nama_model', namaModel);
+        fd.append('kategori', newKategoriModel?.value || 'atasan');
+        fd.append('id_member', newModelMember?.value || getActiveMemberId() || '');
+        fd.append('harga_dasar', String(parseRupiah(newHargaDasar.value || newHargaDasarDisplay.value ||
+            '0')));
+        fd.append('ukuran_dasar', (newModelUkuranRingkas.value || '').trim());
+        fd.append('catatan', (document.getElementById('newCatatanModel')?.value || '').trim());
+
+        const fotoInput = document.getElementById('newFotoSampel');
+        if (fotoInput && fotoInput.files && fotoInput.files[0]) {
+            fd.append('foto_sampel', fotoInput.files[0]);
+        }
+
+        const originalBtnHtml = btnNextEl ? btnNextEl.innerHTML : '';
+        if (btnNextEl) {
+            btnNextEl.disabled = true;
+            btnNextEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Menyimpan Model...';
+        }
+
+        try {
+            const resp = await fetch('index.php?action=pemesanan_simpan_model_baru', {
+                method: 'POST',
+                body: fd
+            });
+            const json = await resp.json();
+
+            if (!resp.ok || !json.success || !json.data?.id) {
+                throw new Error(json.message || 'Gagal menyimpan model pakaian baru.');
             }
+
+            const savedModel = json.data;
+            tambahBarisModelKeTabel(savedModel);
+
+            // Alihkan ke mode model yang sudah ada dengan ID model baru terpilih
+            modelMode.value = 'existing';
+            btnModeModelAda.classList.add('btn-custom', 'active');
+            btnModeModelAda.classList.remove('btn-outline-secondary');
+            btnModeModelBaru.classList.remove('btn-custom', 'active');
+            btnModeModelBaru.classList.add('btn-outline-secondary');
+            panelModelAda.classList.remove('d-none');
+            panelModelBaru.classList.add('d-none');
+
+            return true;
+        } catch (err) {
+            showAlert(err.message || 'Terjadi kesalahan saat menyimpan model baru.');
+            return false;
+        } finally {
+            if (btnNextEl) {
+                btnNextEl.disabled = false;
+                btnNextEl.innerHTML = originalBtnHtml;
+            }
+        }
+    }
+
+    document.querySelectorAll('.btn-next-slide').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            if (isSavingNewModel) return;
+            const next = parseInt(this.getAttribute('data-next'), 10);
+
+            if (!validateStep(currentStep)) {
+                return;
+            }
+
+            if (currentStep === 2 && modelMode.value === 'new') {
+                isSavingNewModel = true;
+                const ok = await simpanModelBaruKeServer(this);
+                isSavingNewModel = false;
+                if (!ok) return;
+            }
+
+            goToStep(next);
         });
     });
 
@@ -778,13 +1072,27 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     stepPills.forEach(pill => {
-        pill.addEventListener('click', function() {
+        pill.addEventListener('click', async function() {
+            if (isSavingNewModel) return;
             const target = parseInt(this.getAttribute('data-step'), 10);
+
             if (target <= currentStep) {
                 goToStep(target);
-            } else if (validateStep(currentStep)) {
-                goToStep(target);
+                return;
             }
+
+            if (!validateStep(currentStep)) {
+                return;
+            }
+
+            if (currentStep === 2 && modelMode.value === 'new') {
+                isSavingNewModel = true;
+                const ok = await simpanModelBaruKeServer(null);
+                isSavingNewModel = false;
+                if (!ok) return;
+            }
+
+            goToStep(target);
         });
     });
 
@@ -799,6 +1107,9 @@ document.addEventListener('DOMContentLoaded', function() {
         panelMemberBaru.classList.add('d-none');
         selectMember.required = true;
         newMemberNama.required = false;
+        if (hasilCariMember) hasilCariMember.classList.add('d-none');
+        sinkronkanMemberKeSlide2();
+        filterModelTableBySelectedMember();
     });
 
     btnModeMemberBaru.addEventListener('click', function() {
@@ -811,21 +1122,283 @@ document.addEventListener('DOMContentLoaded', function() {
         panelMemberAda.classList.add('d-none');
         selectMember.required = false;
         newMemberNama.required = true;
+        if (hasilCariMember) hasilCariMember.classList.add('d-none');
+        sinkronkanMemberKeSlide2();
+        filterModelTableBySelectedMember();
     });
 
-    // Cari Member
-    cariMember.addEventListener('input', function() {
-        const kw = this.value.toLowerCase().trim();
-        let visible = 0;
-        Array.from(selectMember.options).forEach((opt, idx) => {
-            if (idx === 0) return;
-            const hay = opt.getAttribute('data-search') || '';
-            const match = !kw || hay.includes(kw);
-            opt.hidden = !match;
-            if (match) visible++;
-        });
-        memberKosongAlert.classList.toggle('d-none', visible > 0);
+    selectMember.addEventListener('change', function() {
+        sinkronkanMemberKeSlide2();
+        filterModelTableBySelectedMember();
     });
+
+    // Pencarian Member Mendekati (Multi-kata + Toleransi Typo + List Klik)
+    if (cariMember && selectMember && hasilCariMember) {
+        const memberData = Array.from(selectMember.options)
+            .slice(1)
+            .map(opt => ({
+                value: opt.value,
+                label: (opt.getAttribute('data-label') || opt.textContent || '').trim(),
+                nama: (opt.getAttribute('data-nama') || opt.textContent || '').trim(),
+                searchText: (opt.getAttribute('data-search') || opt.textContent || '')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9\s]+/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+            }));
+
+        function levenshtein(a, b) {
+            const m = a.length;
+            const n = b.length;
+            const dp = Array.from({
+                length: m + 1
+            }, () => new Array(n + 1).fill(0));
+            for (let i = 0; i <= m; i++) dp[i][0] = i;
+            for (let j = 0; j <= n; j++) dp[0][j] = j;
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    dp[i][j] = Math.min(
+                        dp[i - 1][j] + 1,
+                        dp[i][j - 1] + 1,
+                        dp[i - 1][j - 1] + cost
+                    );
+                }
+            }
+            return dp[m][n];
+        }
+
+        function maxAllowedDist(tokenLen) {
+            if (tokenLen <= 2) return 0;
+            if (tokenLen <= 5) return 1;
+            if (tokenLen <= 8) return 2;
+            return 3;
+        }
+
+        function skorKecocokan(item, rawQuery) {
+            const query = rawQuery.toLowerCase().replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+            if (!query) return 0;
+            if (item.searchText.includes(query)) return 100;
+
+            const tokens = query.split(' ').filter(Boolean);
+            const words = item.searchText.split(' ').filter(Boolean);
+            let totalScore = 0;
+
+            for (const token of tokens) {
+                if (item.searchText.includes(token)) {
+                    totalScore += 45;
+                    continue;
+                }
+
+                let bestWordScore = 0;
+                const maxDist = maxAllowedDist(token.length);
+
+                for (const word of words) {
+                    if (token.length >= 2 && word.startsWith(token.slice(0, token.length - 1))) {
+                        bestWordScore = Math.max(bestWordScore, 22);
+                    }
+
+                    const targets = [word];
+                    if (word.length > token.length) {
+                        targets.push(word.slice(0, token.length));
+                        targets.push(word.slice(0, token.length + 1));
+                    }
+
+                    for (const tgt of targets) {
+                        if (!tgt) continue;
+                        const dist = levenshtein(token, tgt);
+                        if (dist > 0 && dist <= maxDist) {
+                            bestWordScore = Math.max(bestWordScore, 30 - dist * 8);
+                        }
+                    }
+                }
+
+                if (bestWordScore === 0 && tokens.length === 1 && token.length >= 3) {
+                    let minAnyDist = Infinity;
+                    for (const word of words) {
+                        const dist = levenshtein(token, word.slice(0, Math.max(token.length, word.length)));
+                        if (dist < minAnyDist) minAnyDist = dist;
+                    }
+                    if (minAnyDist <= Math.max(2, Math.floor(token.length / 2))) {
+                        bestWordScore = 10;
+                    }
+                }
+
+                if (bestWordScore === 0) return 0;
+                totalScore += bestWordScore;
+            }
+
+            return totalScore;
+        }
+
+        function renderHasilCariMember(queryText) {
+            const cleanQuery = queryText.trim();
+            hasilCariMember.innerHTML = '';
+
+            if (!cleanQuery) {
+                hasilCariMember.classList.add('d-none');
+                if (memberKosongAlert) memberKosongAlert.classList.add('d-none');
+                return;
+            }
+
+            const ranked = memberData
+                .map(item => ({
+                    ...item,
+                    score: skorKecocokan(item, cleanQuery)
+                }))
+                .filter(item => item.score > 0)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 8);
+
+            if (memberKosongAlert) {
+                memberKosongAlert.classList.toggle('d-none', ranked.length > 0);
+            }
+
+            if (!ranked.length) {
+                hasilCariMember.classList.add('d-none');
+                return;
+            }
+
+            ranked.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'member-search-item';
+                btn.textContent = item.label;
+                btn.addEventListener('click', function() {
+                    selectMember.value = item.value;
+                    cariMember.value = item.nama;
+                    hasilCariMember.classList.add('d-none');
+                    if (memberKosongAlert) memberKosongAlert.classList.add('d-none');
+                    sinkronkanMemberKeSlide2();
+                    filterModelTableBySelectedMember();
+                });
+                hasilCariMember.appendChild(btn);
+            });
+
+            hasilCariMember.classList.remove('d-none');
+        }
+
+        cariMember.addEventListener('input', function() {
+            renderHasilCariMember(this.value);
+        });
+
+        cariMember.addEventListener('focus', function() {
+            if (this.value.trim()) {
+                renderHasilCariMember(this.value);
+            }
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#panelMemberAda')) {
+                hasilCariMember.classList.add('d-none');
+            }
+        });
+    }
+
+    function getActiveMemberId() {
+        if (memberMode.value !== 'existing') return '';
+        return String(selectMember.value || '').trim();
+    }
+
+    function clearSelectedModelRow() {
+        selectedModelId.value = '';
+        ringkasanModelTerpilihSlide2.textContent = 'Belum dipilih';
+        modelTableRows.forEach(row => {
+            row.classList.remove('selected-model-row');
+            const btn = row.querySelector('.btn-pilih-model');
+            if (btn) {
+                btn.classList.remove('btn-custom', 'text-white');
+                btn.classList.add('btn-outline-success');
+                btn.innerHTML = 'Pilih';
+            }
+        });
+    }
+
+    function selectModelRow(row) {
+        if (!row) return;
+        const mId = row.getAttribute('data-model-id') || '';
+        const mNama = row.getAttribute('data-nama') || '-';
+
+        modelTableRows.forEach(r => {
+            const isSame = r === row;
+            r.classList.toggle('selected-model-row', isSame);
+            const btn = r.querySelector('.btn-pilih-model');
+            if (btn) {
+                btn.classList.toggle('btn-custom', isSame);
+                btn.classList.toggle('text-white', isSame);
+                btn.classList.toggle('btn-outline-success', !isSame);
+                btn.innerHTML = isSame ? '<i class="fa-solid fa-check me-1"></i>Terpilih' : 'Pilih';
+            }
+        });
+
+        selectedModelId.value = mId;
+        ringkasanModelTerpilihSlide2.textContent = mNama;
+        hideAlert();
+    }
+
+    modelTableRows.forEach(row => {
+        row.addEventListener('click', function() {
+            selectModelRow(this);
+        });
+    });
+
+    function filterModelTableBySelectedMember() {
+        if (!tbodyModelMember) return;
+        const activeMemberId = getActiveMemberId();
+        const kw = (cariModel.value || '').toLowerCase().trim();
+
+        if (lastFilteredMemberId !== activeMemberId && !selectedModelId.value) {
+            clearSelectedModelRow();
+        }
+        lastFilteredMemberId = activeMemberId;
+
+        let memberModelCount = 0;
+        let visibleCount = 0;
+
+        modelTableRows.forEach(row => {
+            const rowMemberId = String(row.getAttribute('data-member-id') || '').trim();
+            const isSelectedRow = selectedModelId.value && String(row.getAttribute('data-model-id') ||
+                '') === String(selectedModelId.value);
+            const belongsToMember = isSelectedRow || (activeMemberId !== '' && rowMemberId ===
+                activeMemberId);
+            if (belongsToMember) memberModelCount++;
+
+            const hay = row.getAttribute('data-search') || '';
+            const matchKw = !kw || hay.includes(kw);
+            const show = belongsToMember && matchKw;
+
+            row.classList.toggle('d-none', !show);
+            if (show) {
+                visibleCount++;
+                const numCell = row.querySelector('.row-num');
+                if (numCell) numCell.textContent = String(visibleCount);
+            }
+        });
+
+        if (rowKosongModelMember) {
+            const td = rowKosongModelMember.querySelector('td');
+            if (!activeMemberId && memberModelCount === 0) {
+                rowKosongModelMember.classList.remove('d-none');
+                if (td) {
+                    td.innerHTML =
+                        'Member baru belum memiliki riwayat model pakaian. Silakan klik <strong>Tambah Model Baru</strong> di kanan atas.';
+                }
+            } else if (memberModelCount === 0) {
+                rowKosongModelMember.classList.remove('d-none');
+                if (td) {
+                    td.innerHTML =
+                        'Belum ada riwayat model pakaian untuk member ini. Klik <strong>Tambah Model Baru</strong> di kanan atas untuk membuat model baru.';
+                }
+            } else if (visibleCount === 0) {
+                rowKosongModelMember.classList.remove('d-none');
+                if (td) {
+                    td.textContent = 'Model pakaian tidak ditemukan untuk kata kunci tersebut.';
+                }
+            } else {
+                rowKosongModelMember.classList.add('d-none');
+            }
+        }
+    }
 
     // Toggle Model Ada / Baru
     btnModeModelAda.addEventListener('click', function() {
@@ -836,6 +1409,8 @@ document.addEventListener('DOMContentLoaded', function() {
         btnModeModelBaru.classList.add('btn-outline-secondary');
         panelModelAda.classList.remove('d-none');
         panelModelBaru.classList.add('d-none');
+        sinkronkanMemberKeSlide2();
+        filterModelTableBySelectedMember();
     });
 
     btnModeModelBaru.addEventListener('click', function() {
@@ -847,50 +1422,46 @@ document.addEventListener('DOMContentLoaded', function() {
         btnModeModelAda.classList.add('btn-outline-secondary');
         panelModelBaru.classList.remove('d-none');
         panelModelAda.classList.add('d-none');
+        const namaBaru = (newNamaModel.value || '').trim();
+        ringkasanModelTerpilihSlide2.textContent = namaBaru ? `${namaBaru} (Model Baru)` :
+            'Input Model Baru';
     });
 
-    // Cari Model
-    cariModel.addEventListener('input', function() {
-        const kw = this.value.toLowerCase().trim();
-        Array.from(selectModelSlide.options).forEach((opt, idx) => {
-            if (idx === 0) return;
-            const hay = opt.getAttribute('data-search') || '';
-            opt.hidden = !kw || hay.includes(kw);
-        });
-    });
+    cariModel.addEventListener('input', filterModelTableBySelectedMember);
 
-    // Tabel Detail Ukuran pada Mode Tambah Model Baru (kosong di awal)
+    // Tabel Rincian Ukuran pada Mode Tambah Model Baru
     function cekKosongUkuranModel() {
         const ada = tbodyUkuranModel.querySelectorAll('tr.row-ukuran-model').length > 0;
         if (rowKosongUkuranModel) rowKosongUkuranModel.style.display = ada ? 'none' : '';
     }
 
-    function tambahBarisUkuranModel() {
-        cekKosongUkuranModel();
+    function tambahBarisUkuranModel(sizeLabel = 'M', namaBagian = '', ukuranCm = '', isCustom = 0) {
         if (rowKosongUkuranModel) rowKosongUkuranModel.style.display = 'none';
 
+        const customVal = Number(isCustom) === 1 ? '1' : '0';
         const tr = document.createElement('tr');
         tr.className = 'row-ukuran-model';
         tr.innerHTML = `
             <td>
-                <input type="text" name="new_model_ukuran_nama[]" class="form-control form-control-sm text-center fw-semibold inp-sz-nama"
-                    placeholder="S / M / L / XL">
+                <input type="text" name="new_model_size_label[]"
+                    class="form-control form-control-sm text-center fw-semibold inp-sz-label"
+                    maxlength="20" placeholder="S / M / L / XL" value="${escapeAttr(sizeLabel)}">
             </td>
             <td>
-                <input type="number" step="0.5" min="0" name="new_model_lebar_dada[]" class="form-control form-control-sm text-end inp-sz-ld"
-                    placeholder="0">
+                <input type="text" name="new_model_nama_bagian[]"
+                    class="form-control form-control-sm inp-sz-bagian"
+                    maxlength="50" placeholder="Contoh: Lingkar Dada" value="${escapeAttr(namaBagian)}">
             </td>
             <td>
-                <input type="number" step="0.5" min="0" name="new_model_panjang_baju[]" class="form-control form-control-sm text-end inp-sz-pb"
-                    placeholder="0">
+                <input type="number" step="0.01" min="0" name="new_model_ukuran_cm[]"
+                    class="form-control form-control-sm text-end inp-sz-cm"
+                    placeholder="0.00" value="${escapeAttr(ukuranCm)}">
             </td>
             <td>
-                <input type="number" step="0.5" min="0" name="new_model_panjang_lengan[]" class="form-control form-control-sm text-end inp-sz-pl"
-                    placeholder="0">
-            </td>
-            <td>
-                <input type="text" name="new_model_keterangan[]" class="form-control form-control-sm inp-sz-ket"
-                    placeholder="Opsional...">
+                <select name="new_model_is_custom[]" class="form-select form-select-sm sel-sz-custom">
+                    <option value="0" ${customVal === '0' ? 'selected' : ''}>0 - Standar / Bawaan</option>
+                    <option value="1" ${customVal === '1' ? 'selected' : ''}>1 - Diubah / Custom</option>
+                </select>
             </td>
             <td class="text-center">
                 <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-sz-model" title="Hapus baris">
@@ -899,196 +1470,262 @@ document.addEventListener('DOMContentLoaded', function() {
             </td>
         `;
         tbodyUkuranModel.appendChild(tr);
+        cekKosongUkuranModel();
     }
 
     function sinkronkanUkuranModelBaru() {
         const rows = tbodyUkuranModel.querySelectorAll('tr.row-ukuran-model');
-        const listNama = [];
         const listDetail = [];
+        const uniqueSizes = [];
 
         rows.forEach(row => {
-            const nama = (row.querySelector('.inp-sz-nama')?.value || '').trim();
-            if (!nama) return;
-            const ld = (row.querySelector('.inp-sz-ld')?.value || '').trim();
-            const pb = (row.querySelector('.inp-sz-pb')?.value || '').trim();
-            const pl = (row.querySelector('.inp-sz-pl')?.value || '').trim();
-            const ket = (row.querySelector('.inp-sz-ket')?.value || '').trim();
+            const namaBagian = (row.querySelector('.inp-sz-bagian')?.value || '').trim();
+            if (!namaBagian) return;
 
-            listNama.push(nama);
+            let sizeLabel = (row.querySelector('.inp-sz-label')?.value || '').trim();
+            if (!sizeLabel) sizeLabel = 'All Size';
+
+            const rawCm = (row.querySelector('.inp-sz-cm')?.value || '').trim();
+            const ukuranCm = rawCm !== '' && !Number.isNaN(parseFloat(rawCm)) ? parseFloat(rawCm) :
+            0.00;
+            const isCustom = row.querySelector('.sel-sz-custom')?.value === '1' ? 1 : 0;
+
             listDetail.push({
-                ukuran: nama,
-                lebar_dada: ld !== '' ? parseFloat(ld) : null,
-                panjang_baju: pb !== '' ? parseFloat(pb) : null,
-                panjang_lengan: pl !== '' ? parseFloat(pl) : null,
-                keterangan: ket
+                size_label: sizeLabel,
+                nama_bagian: namaBagian,
+                ukuran_cm: ukuranCm,
+                is_custom: isCustom
             });
+
+            if (!uniqueSizes.includes(sizeLabel)) {
+                uniqueSizes.push(sizeLabel);
+            }
         });
 
-        newModelUkuranRingkas.value = listNama.join(', ');
-        newModelDetailJson.value = JSON.stringify(listDetail);
+        const ringkas = uniqueSizes.join(', ');
+        if (newModelDetailJson) newModelDetailJson.value = JSON.stringify(listDetail);
+        if (newModelUkuranRingkas) newModelUkuranRingkas.value = ringkas;
+        if (newModelUkuranDasar) {
+            newModelUkuranDasar.value = uniqueSizes.length > 1 ? 'Multi Size' : (uniqueSizes[0] || '');
+        }
     }
 
-    btnTambahUkuranModel.addEventListener('click', tambahBarisUkuranModel);
-    tbodyUkuranModel.addEventListener('click', function(e) {
-        const btn = e.target.closest('.btn-hapus-sz-model');
-        if (!btn) return;
-        btn.closest('tr.row-ukuran-model')?.remove();
-        cekKosongUkuranModel();
-    });
+    if (btnTambahBlokUkuranModel) {
+        btnTambahBlokUkuranModel.addEventListener('click', function() {
+            const kat = newKategoriModel?.value || 'atasan';
+            const daftarBagian = templateBagian[kat] || templateBagian.atasan;
+            let label = (inputNewModelSizeLabel?.value || '').trim();
 
-    function parseDetailMap(rawDetail) {
-        const map = {};
-        if (!rawDetail) return map;
-        try {
-            const parsed = JSON.parse(rawDetail);
-            if (Array.isArray(parsed)) {
-                parsed.forEach(item => {
-                    if (!item || !item.ukuran) return;
-                    const dims = [];
-                    if (item.lebar_dada != null && item.lebar_dada !== '') dims.push(
-                        `LD ${item.lebar_dada}`);
-                    if (item.panjang_baju != null && item.panjang_baju !== '') dims.push(
-                        `PB ${item.panjang_baju}`);
-                    if (item.panjang_lengan != null && item.panjang_lengan !== '') dims.push(
-                        `PL ${item.panjang_lengan}`);
-                    map[String(item.ukuran).trim()] = dims.length ? `${dims.join('×')} cm` : '';
-                });
+            if (!label) {
+                const existingSizes = Array.from(tbodyUkuranModel.querySelectorAll('.inp-sz-label'))
+                    .map(el => el.value.trim().toUpperCase());
+                const urutan = ['S', 'M', 'L', 'XL', 'XXL'];
+                label = urutan.find(s => !existingSizes.includes(s)) || 'M';
             }
-        } catch (e) {}
-        return map;
+
+            daftarBagian.forEach(bagian => {
+                tambahBarisUkuranModel(label, bagian, '', 0);
+            });
+
+            if (inputNewModelSizeLabel) {
+                inputNewModelSizeLabel.value = '';
+                inputNewModelSizeLabel.focus();
+            }
+            sinkronkanUkuranModelBaru();
+        });
     }
 
-    function renderGridUkuranSlide3(rawUkuran, rawDetailJson) {
-        gridSizeQty.innerHTML = '';
-        const cleaned = (rawUkuran || '').trim();
-        const sizes = cleaned ? cleaned.split(',').map(s => s.trim()).filter(Boolean) : [];
+    if (btnTambahUkuranModel) {
+        btnTambahUkuranModel.addEventListener('click', function() {
+            const label = (inputNewModelSizeLabel?.value || '').trim() || 'M';
+            tambahBarisUkuranModel(label, '', '', 0);
+            sinkronkanUkuranModelBaru();
+        });
+    }
 
-        if (sizes.length === 0 || cleaned.toLowerCase() === 'custom') {
+    if (tbodyUkuranModel) {
+        tbodyUkuranModel.addEventListener('click', function(e) {
+            const btn = e.target.closest('.btn-hapus-sz-model');
+            if (!btn) return;
+            const tr = btn.closest('tr.row-ukuran-model');
+            if (tr) {
+                tr.remove();
+                cekKosongUkuranModel();
+                sinkronkanUkuranModelBaru();
+            }
+        });
+
+        tbodyUkuranModel.addEventListener('input', sinkronkanUkuranModelBaru);
+        tbodyUkuranModel.addEventListener('change', sinkronkanUkuranModelBaru);
+    }
+
+    function ekstrakDaftarUkuran(ukuranDasarRaw, detailRaw) {
+        const sizes = [];
+        const addSize = (s) => {
+            const clean = String(s || '').trim();
+            if (!clean) return;
+            if (!sizes.some(existing => existing.toLowerCase() === clean.toLowerCase())) {
+                sizes.push(clean);
+            }
+        };
+
+        if (detailRaw) {
+            try {
+                const parsed = typeof detailRaw === 'string' ? JSON.parse(detailRaw) : detailRaw;
+                if (Array.isArray(parsed)) {
+                    parsed.forEach(item => {
+                        if (typeof item === 'string') {
+                            addSize(item);
+                        } else if (item && typeof item === 'object') {
+                            addSize(item.size_label || item.ukuran || item.size || '');
+                        }
+                    });
+                } else if (parsed && typeof parsed === 'object') {
+                    Object.keys(parsed).forEach(k => addSize(k));
+                }
+            } catch (err) {
+                // abaikan json invalid
+            }
+        }
+
+        if (!sizes.length && ukuranDasarRaw) {
+            const lower = String(ukuranDasarRaw).trim().toLowerCase();
+            if (lower !== 'multi size' && lower !== 'custom') {
+                String(ukuranDasarRaw).split(/[,/|;]+/).forEach(part => addSize(part));
+            }
+        }
+
+        return sizes;
+    }
+
+    function renderGridUkuran(sizes) {
+        gridSizeQty.innerHTML = '';
+        if (!sizes.length) {
             sectionSizeQty.classList.add('d-none');
-            itemJumlah.readOnly = false;
-            itemUkuran.readOnly = false;
             return;
         }
 
-        const detailMap = parseDetailMap(rawDetailJson);
         sectionSizeQty.classList.remove('d-none');
-        itemJumlah.readOnly = true;
-        itemUkuran.readOnly = true;
-
         sizes.forEach((sz, idx) => {
             const col = document.createElement('div');
-            col.className = 'col-6 col-sm-4 col-md-2';
-            const dimText = detailMap[sz] ?
-                `<div class="text-muted" style="font-size:0.7rem;">${escapeHtml(detailMap[sz])}</div>` :
-                '';
+            col.className = 'col-6 col-sm-4 col-md-3';
             col.innerHTML = `
-                <div class="p-2 bg-white border rounded-2 h-100 d-flex flex-column justify-content-between">
-                    <div>
-                        <label class="form-label small fw-bold mb-0 d-block">Size ${escapeHtml(sz)}</label>
-                        ${dimText}
-                    </div>
-                    <input type="number" min="0" value="${idx === 0 ? 1 : 0}"
-                        data-size="${escapeAttr(sz)}"
-                        class="form-control form-control-sm text-end mt-2 inp-qty-per-size">
-                </div>
+                <label class="form-label small fw-semibold mb-1">${escapeHtml(sz)}</label>
+                <input type="number" min="0" value="${idx === 0 ? 1 : 0}"
+                    class="form-control form-control-sm text-end qty-per-size"
+                    data-size="${escapeAttr(sz)}">
             `;
             gridSizeQty.appendChild(col);
+        });
+
+        gridSizeQty.querySelectorAll('.qty-per-size').forEach(inp => {
+            inp.addEventListener('input', function() {
+                sinkronkanUkuranSlide3();
+                hitungTotalSlide3();
+            });
         });
 
         sinkronkanUkuranSlide3();
     }
 
     function sinkronkanUkuranSlide3() {
-        const inputs = gridSizeQty.querySelectorAll('.inp-qty-per-size');
-        if (inputs.length === 0) {
-            hitungTotalSlide3();
+        const inputs = gridSizeQty ? Array.from(gridSizeQty.querySelectorAll('.qty-per-size')) : [];
+        if (!inputs.length) {
+            itemRincianJson.value = JSON.stringify({
+                [itemUkuran.value.trim() || 'Ukuran']: parseInt(itemJumlah.value || '0', 10) || 0
+            });
             return;
         }
 
+        const rincian = {};
+        const ringkasArr = [];
         let totalQty = 0;
-        const mapSize = {};
-        const ringkasan = [];
 
         inputs.forEach(inp => {
             const sz = inp.getAttribute('data-size') || '';
-            const qty = Math.max(0, parseInt(inp.value || '0', 10) || 0);
-            totalQty += qty;
-            if (qty > 0 && sz) {
-                mapSize[sz] = qty;
-                ringkasan.push(`${sz}: ${qty}`);
+            const q = Math.max(0, parseInt(inp.value || '0', 10) || 0);
+            if (sz) {
+                rincian[sz] = q;
+                if (q > 0) {
+                    ringkasArr.push(`${sz}: ${q}`);
+                    totalQty += q;
+                }
             }
         });
 
-        itemJumlah.value = totalQty;
-        itemUkuran.value = ringkasan.join(', ');
-        itemRincianJson.value = JSON.stringify(mapSize);
-        hitungTotalSlide3();
-    }
-
-    function terapkanModelKeSlide3() {
-        if (modelMode.value === 'new') {
-            sinkronkanUkuranModelBaru();
-            const nama = (newNamaModel.value || '').trim();
-            const harga = parseFloat(newHargaDasar.value || '0') || 0;
-            const ukuran = newModelUkuranRingkas.value || '';
-            const detail = newModelDetailJson.value || '[]';
-
-            badgeModelTerpilih.textContent = `Model Baru: ${nama}`;
-            setRupiahPair(itemHargaDisplay, itemHarga, harga);
-            renderGridUkuranSlide3(ukuran, detail);
-        } else {
-            const opt = selectModelSlide.selectedOptions[0];
-            if (!opt) return;
-            const nama = opt.getAttribute('data-nama') || opt.textContent.trim();
-            const harga = parseFloat(opt.getAttribute('data-harga') || '0') || 0;
-            const ukuran = opt.getAttribute('data-ukuran') || '';
-            const detail = opt.getAttribute('data-detail') || '[]';
-
-            badgeModelTerpilih.textContent = `Model: ${nama}`;
-            setRupiahPair(itemHargaDisplay, itemHarga, harga);
-            renderGridUkuranSlide3(ukuran, detail);
+        itemRincianJson.value = JSON.stringify(rincian);
+        if (ringkasArr.length > 0) {
+            itemUkuran.value = ringkasArr.join(', ');
+            itemJumlah.value = String(totalQty);
         }
-        hitungTotalSlide3();
     }
 
     function hitungTotalSlide3() {
         const qty = Math.max(0, parseInt(itemJumlah.value || '0', 10) || 0);
-        const harga = Math.max(0, parseFloat(itemHarga.value || '0') || 0);
+        const harga = parseRupiah(itemHarga.value || itemHargaDisplay.value || '0');
         const subtotal = qty * harga;
 
-        setRupiahPair(itemSubtotalDisplay, itemSubtotal, subtotal);
-        totalJumlahItem.value = qty;
-        setRupiahPair(totalHargaKeseluruhanDisplay, totalHargaKeseluruhan, subtotal);
+        if (itemSubtotal) itemSubtotal.value = String(subtotal);
+        if (itemSubtotalDisplay) itemSubtotalDisplay.value = formatRupiah(subtotal);
+
+        if (totalJumlahItem) totalJumlahItem.value = String(qty);
+        if (totalHargaKeseluruhan) totalHargaKeseluruhan.value = String(subtotal);
+        if (totalHargaKeseluruhanDisplay) totalHargaKeseluruhanDisplay.value = formatRupiah(subtotal);
     }
 
-    gridSizeQty.addEventListener('input', function(e) {
-        if (e.target.classList.contains('inp-qty-per-size')) {
-            sinkronkanUkuranSlide3();
+    function terapkanModelKeSlide3() {
+        const mId = selectedModelId.value;
+        const row = modelTableRows.find(r => (r.getAttribute('data-model-id') || '') === mId);
+        if (!row) return;
+
+        const namaModel = row.getAttribute('data-nama') || '-';
+        const hargaDasar = parseRupiah(row.getAttribute('data-harga') || '0');
+        const ukuranDasar = row.getAttribute('data-ukuran') || '';
+        const detailJson = row.getAttribute('data-detail') || '[]';
+        const modelKey = `existing:${mId}:${hargaDasar}:${ukuranDasar}:${detailJson}`;
+
+        badgeModelTerpilih.textContent = `Model: ${namaModel}`;
+        if (lastAppliedModelKey !== modelKey) {
+            lastAppliedModelKey = modelKey;
+            setRupiahPair(itemHargaDisplay, itemHarga, hargaDasar);
+            const sizes = ekstrakDaftarUkuran(ukuranDasar, detailJson);
+            if (sizes.length) {
+                renderGridUkuran(sizes);
+            } else {
+                sectionSizeQty.classList.add('d-none');
+                gridSizeQty.innerHTML = '';
+                itemUkuran.value = ukuranDasar || 'All Size';
+            }
         }
-    });
+        hitungTotalSlide3();
+    }
 
     itemJumlah.addEventListener('input', hitungTotalSlide3);
 
-    // Acak kode pemesanan
     if (btnAcakKode && kodeInput) {
         btnAcakKode.addEventListener('click', function() {
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             const now = new Date();
-            const ymd = now.getFullYear().toString() +
-                String(now.getMonth() + 1).padStart(2, '0') +
-                String(now.getDate()).padStart(2, '0');
-            let rand = '';
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            let rnd = '';
             for (let i = 0; i < 6; i++) {
-                rand += chars.charAt(Math.floor(Math.random() * chars.length));
+                rnd += chars.charAt(Math.floor(Math.random() * chars.length));
             }
-            kodeInput.value = `ORD-${ymd}-${rand}`;
-            kodeInput.focus();
+            kodeInput.value = `ORD-${y}${m}${d}-${rnd}`;
         });
     }
 
     form.addEventListener('submit', function(e) {
         sinkronkanUkuranModelBaru();
         sinkronkanUkuranSlide3();
+        if (!selectedModelId.value) {
+            e.preventDefault();
+            showAlert('Model pakaian belum terpilih.');
+            goToStep(2);
+            return;
+        }
         const qty = parseInt(totalJumlahItem.value || '0', 10) || 0;
         if (qty <= 0) {
             e.preventDefault();
@@ -1113,6 +1750,7 @@ document.addEventListener('DOMContentLoaded', function() {
     setRupiahPair(newHargaDasarDisplay, newHargaDasar, 0);
     setRupiahPair(itemHargaDisplay, itemHarga, 0);
     setRupiahPair(jumlahBayarDisplay, jumlahBayar, 0);
+    filterModelTableBySelectedMember();
     hitungTotalSlide3();
 });
 </script>

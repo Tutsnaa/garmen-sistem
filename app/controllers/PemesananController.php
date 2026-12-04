@@ -5,13 +5,17 @@ require_once __DIR__ . '/../models/PemesananModel.php';
 
 class PemesananController
 {
+    private PDO $db;
     private PemesananModel $pemesananModel;
+
+    private const ALLOWED_STATUS   = ['Pending', 'Sedang Diproses', 'Sedang Dijahit', 'Selesai', 'Dibatalkan'];
+    private const ALLOWED_KATEGORI = ['atasan', 'bawahan', 'terusan'];
 
     public function __construct(PDO $db)
     {
+        $this->db = $db;
         $this->pemesananModel = new PemesananModel($db);
     }
-
 
     /**
      * Halaman pencarian status pesanan pelanggan:
@@ -23,7 +27,7 @@ class PemesananController
         $telpInput = trim((string) ($_GET['no_telepon'] ?? $_POST['no_telepon'] ?? ''));
 
         $hasilPencarian = null;
-        $sudahCari = ($kodeInput !== '');
+        $sudahCari      = ($kodeInput !== '');
         $errorPencarian = null;
 
         if ($sudahCari) {
@@ -35,6 +39,7 @@ class PemesananController
 
         require_once __DIR__ . '/../views/pemesanan/cek_status.php';
     }
+
     /**
      * Halaman detail pemesanan + riwayat pembayaran + form pelunasan:
      * index.php?action=pemesanan_show&id=...
@@ -145,6 +150,10 @@ class PemesananController
             exit;
         }
 
+        if (!in_array($status, self::ALLOWED_STATUS, true)) {
+            $status = 'Pending';
+        }
+
         try {
             $this->pemesananModel->updateStatus($idPemesanan, $status);
             $_SESSION['flash_success'] = 'Status pemesanan berhasil diperbarui menjadi "' . $status . '".';
@@ -158,7 +167,7 @@ class PemesananController
 
     public function index(): void
     {
-        $pemesanans = $this->pemesananModel->getAll();
+        $pemesanans   = $this->pemesananModel->getAll();
         $flashSuccess = $_SESSION['flash_success'] ?? null;
         $flashError   = $_SESSION['flash_error'] ?? null;
         unset($_SESSION['flash_success'], $_SESSION['flash_error']);
@@ -168,9 +177,9 @@ class PemesananController
 
     public function create(): void
     {
-        $members      = $this->pemesananModel->getMembers();
+        $members       = $this->pemesananModel->getMembers();
         $modelPakaians = $this->pemesananModel->getModelPakaians();
-        $kodeOtomatis = $this->pemesananModel->generateKodePemesanan();
+        $kodeOtomatis  = $this->pemesananModel->generateKodePemesanan();
 
         $selectedMemberId = $_SESSION['new_member_id'] ?? null;
         $selectedModelId  = $_SESSION['new_model_id'] ?? null;
@@ -180,6 +189,83 @@ class PemesananController
         require_once __DIR__ . '/../views/pemesanan/create.php';
     }
 
+    /**
+     * Simpan model pakaian baru via AJAX saat klik "Lanjut" di Slide 2:
+     * index.php?action=pemesanan_simpan_model_baru
+     */
+    public function simpanModelBaru(): void
+    {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        header('Content-Type: application/json; charset=utf-8');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Metode request tidak diizinkan.',
+            ]);
+            exit;
+        }
+
+        $fotoSampelUrl = null;
+
+        try {
+            $namaModel = trim((string) ($_POST['nama_model'] ?? ''));
+            if ($namaModel === '') {
+                throw new Exception('Nama model pakaian wajib diisi.');
+            }
+
+            $kategori    = $this->normalizeKategori($_POST['kategori'] ?? 'atasan');
+            $idMember    = (int) ($_POST['id_member'] ?? 0);
+            $hargaDasar  = max(0.0, (float) ($_POST['harga_dasar'] ?? 0));
+            $ukuranDasar = trim((string) ($_POST['ukuran_dasar'] ?? $_POST['ukuran'] ?? ''));
+            $catatan     = trim((string) ($_POST['catatan'] ?? ''));
+
+            $fotoSampelUrl = $this->handleUploadFotoSampel($_FILES['foto_sampel'] ?? null);
+
+            $idModelBaru = $this->createModelPakaianBaru([
+                'id_member'    => $idMember > 0 ? $idMember : null,
+                'kategori'     => $kategori,
+                'nama_model'   => $namaModel,
+                'ukuran_dasar' => $ukuranDasar !== '' ? $ukuranDasar : null,
+                'catatan'      => $catatan !== '' ? $catatan : null,
+                'foto_sampel'  => $fotoSampelUrl,
+                'harga_dasar'  => $hargaDasar,
+            ]);
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Model pakaian baru berhasil disimpan.',
+                'data'    => [
+                    'id'           => $idModelBaru,
+                    'id_member'    => $idMember > 0 ? $idMember : null,
+                    'kategori'     => $kategori,
+                    'nama_model'   => $namaModel,
+                    'ukuran_dasar' => $ukuranDasar,
+                    'harga_dasar'  => $hargaDasar,
+                    'catatan'      => $catatan,
+                ],
+            ]);
+            exit;
+        } catch (Throwable $e) {
+            if (!empty($fotoSampelUrl)) {
+                $fullSampel = __DIR__ . '/../../public/' . ltrim($fotoSampelUrl, '/');
+                if (is_file($fullSampel)) {
+                    @unlink($fullSampel);
+                }
+            }
+
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ]);
+            exit;
+        }
+    }
+
     public function store(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -187,9 +273,12 @@ class PemesananController
             exit;
         }
 
-        $buktiPath = null;
+        $buktiPath     = null;
+        $fotoSampelUrl = null;
 
         try {
+            $memberMode      = ($_POST['member_mode'] ?? 'existing') === 'new' ? 'new' : 'existing';
+            $modelMode       = ($_POST['model_mode'] ?? 'existing') === 'new' ? 'new' : 'existing';
             $idMember        = (int) ($_POST['id_member'] ?? 0);
             $kodePemesanan   = strtoupper(trim((string) ($_POST['kode_pemesanan'] ?? '')));
             $tanggalPesan    = trim((string) ($_POST['tanggal_pesan'] ?? ''));
@@ -197,6 +286,24 @@ class PemesananController
             $jenisPembayaran = trim((string) ($_POST['jenis_pembayaran'] ?? ''));
             $statusPemesanan = trim((string) ($_POST['status_pemesanan'] ?? 'Pending'));
             $items           = $_POST['items'] ?? [];
+
+            if (!in_array($statusPemesanan, self::ALLOWED_STATUS, true)) {
+                $statusPemesanan = 'Pending';
+            }
+
+            if ($memberMode === 'new') {
+                $newMember = $_POST['new_member'] ?? [];
+                $namaBaru  = trim((string) ($newMember['nama_lengkap'] ?? ''));
+                if ($namaBaru === '') {
+                    throw new Exception('Nama member baru wajib diisi.');
+                }
+                $idMember = $this->createMemberBaru([
+                    'nama_lengkap' => $namaBaru,
+                    'nama_pic'     => trim((string) ($newMember['nama_pic'] ?? '')),
+                    'no_telepon'   => trim((string) ($newMember['no_telepon'] ?? '')),
+                    'alamat'       => trim((string) ($newMember['alamat'] ?? '')),
+                ]);
+            }
 
             if ($idMember <= 0) {
                 throw new Exception('Silakan pilih data member terlebih dahulu.');
@@ -214,7 +321,59 @@ class PemesananController
                 throw new Exception('Minimal harus menambahkan 1 model pakaian pada detail pemesanan.');
             }
 
-            // Jika kode dikosongkan, buatkan kode acak otomatis; jika diisi, pastikan belum dipakai
+            if ($modelMode === 'new') {
+                $newModel      = $_POST['new_model'] ?? [];
+                $namaModelBaru = trim((string) ($newModel['nama_model'] ?? ''));
+                if ($namaModelBaru === '') {
+                    throw new Exception('Nama model pakaian baru wajib diisi.');
+                }
+
+                $fotoSampelUrl = $this->handleUploadFotoSampel($_FILES['new_model_foto_sampel'] ?? null);
+
+                $idModelBaru = $this->createModelPakaianBaru([
+                    'id_member'    => (int) ($newModel['id_member'] ?? 0) ?: $idMember,
+                    'kategori'     => $this->normalizeKategori($newModel['kategori'] ?? 'atasan'),
+                    'nama_model'   => $namaModelBaru,
+                    'ukuran_dasar' => trim((string) ($newModel['ukuran_dasar'] ?? $newModel['ukuran'] ?? '')) ?: null,
+                    'harga_dasar'  => max(0.0, (float) ($newModel['harga_dasar'] ?? 0)),
+                    'catatan'      => trim((string) ($newModel['catatan'] ?? '')),
+                    'foto_sampel'  => $fotoSampelUrl,
+                ]);
+
+                foreach ($items as $idx => $itemRow) {
+                    if ((int) ($itemRow['id_model_pakaian'] ?? 0) <= 0) {
+                        $items[$idx]['id_model_pakaian'] = $idModelBaru;
+                    }
+                }
+            }
+
+            $validItems = [];
+            foreach ($items as $itemRow) {
+                $idMp   = (int) ($itemRow['id_model_pakaian'] ?? 0);
+                $jumlah = (int) ($itemRow['jumlah'] ?? 0);
+                $harga  = max(0.0, (float) ($itemRow['harga_satuan'] ?? 0));
+                $ukuran = trim((string) ($itemRow['ukuran'] ?? ''));
+
+                if ($idMp <= 0) {
+                    throw new Exception('Model pakaian pada detail pemesanan belum dipilih.');
+                }
+                if ($jumlah <= 0) {
+                    throw new Exception('Jumlah item pemesanan harus lebih dari 0.');
+                }
+
+                $validItems[] = [
+                    'id_model_pakaian' => $idMp,
+                    'jumlah'           => $jumlah,
+                    'ukuran'           => $ukuran !== '' ? $ukuran : 'All Size',
+                    'harga_satuan'     => $harga,
+                    'catatan_item'     => trim((string) ($itemRow['catatan_item'] ?? '')),
+                ];
+            }
+
+            if (empty($validItems)) {
+                throw new Exception('Data item pemesanan tidak valid.');
+            }
+
             if ($kodePemesanan === '') {
                 $kodePemesanan = $this->pemesananModel->generateKodePemesanan();
             } elseif ($this->pemesananModel->isKodeExists($kodePemesanan)) {
@@ -253,17 +412,22 @@ class PemesananController
                 'status_pemesanan' => $statusPemesanan,
             ];
 
-            $this->pemesananModel->createWithDetails($headerData, $items, $pembayaranData);
+            $this->pemesananModel->createWithDetails($headerData, $validItems, $pembayaranData);
 
             $_SESSION['flash_success'] = 'Pemesanan (' . $kodePemesanan . ') berhasil disimpan!';
             header('Location: index.php?action=pemesanan_index');
             exit;
         } catch (Throwable $e) {
-            // Hapus file bukti jika sudah terupload namun penyimpanan database gagal
             if (!empty($buktiPath)) {
                 $fullFile = __DIR__ . '/../../public/' . ltrim($buktiPath, '/');
                 if (is_file($fullFile)) {
                     @unlink($fullFile);
+                }
+            }
+            if (!empty($fotoSampelUrl)) {
+                $fullSampel = __DIR__ . '/../../public/' . ltrim($fotoSampelUrl, '/');
+                if (is_file($fullSampel)) {
+                    @unlink($fullSampel);
                 }
             }
 
@@ -271,6 +435,96 @@ class PemesananController
             header('Location: index.php?action=pemesanan_create');
             exit;
         }
+    }
+
+    private function createMemberBaru(array $data): int
+    {
+        $sql = "INSERT INTO member (nama_lengkap, nama_pic, no_telepon, alamat, status)
+                VALUES (:nama_lengkap, :nama_pic, :no_telepon, :alamat, 'Aktif')";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            ':nama_lengkap' => $data['nama_lengkap'],
+            ':nama_pic'     => $data['nama_pic'] !== '' ? $data['nama_pic'] : null,
+            ':no_telepon'   => $data['no_telepon'] !== '' ? $data['no_telepon'] : null,
+            ':alamat'       => $data['alamat'] !== '' ? $data['alamat'] : null,
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    private function createModelPakaianBaru(array $data): int
+    {
+        $sql = "INSERT INTO model_pakaian (
+                    id_member,
+                    kategori,
+                    nama_model,
+                    ukuran_dasar,
+                    catatan,
+                    foto_sampel,
+                    harga_dasar
+                ) VALUES (
+                    :id_member,
+                    :kategori,
+                    :nama_model,
+                    :ukuran_dasar,
+                    :catatan,
+                    :foto_sampel,
+                    :harga_dasar
+                )";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            ':id_member'    => $data['id_member'] ?: null,
+            ':kategori'     => $data['kategori'],
+            ':nama_model'   => $data['nama_model'],
+            ':ukuran_dasar' => $data['ukuran_dasar'],
+            ':catatan'      => $data['catatan'] !== '' ? $data['catatan'] : null,
+            ':foto_sampel'  => $data['foto_sampel'],
+            ':harga_dasar'  => $data['harga_dasar'],
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    private function normalizeKategori($raw): string
+    {
+        $val = strtolower(trim((string) $raw));
+        return in_array($val, self::ALLOWED_KATEGORI, true) ? $val : 'atasan';
+    }
+
+    private function handleUploadFotoSampel(?array $file): ?string
+    {
+        if (empty($file) || empty($file['name']) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+            throw new Exception('Terjadi kesalahan saat mengunggah foto sampel.');
+        }
+
+        $maxSize = 3 * 1024 * 1024;
+        if (($file['size'] ?? 0) > $maxSize) {
+            throw new Exception('Ukuran foto sampel maksimal 3 MB.');
+        }
+
+        $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+        $allowedExt = ['jpg', 'jpeg', 'png', 'webp'];
+        if (!in_array($ext, $allowedExt, true)) {
+            throw new Exception('Format foto sampel harus JPG, JPEG, PNG, atau WEBP.');
+        }
+
+        $uploadDir = __DIR__ . '/../../public/uploads/model_pakaian/';
+        if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
+            throw new Exception('Gagal membuat folder upload foto sampel.');
+        }
+
+        $fileName   = 'model_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $targetPath = $uploadDir . $fileName;
+
+        if (!move_uploaded_file((string) $file['tmp_name'], $targetPath)) {
+            throw new Exception('Gagal menyimpan file foto sampel.');
+        }
+
+        return 'uploads/model_pakaian/' . $fileName;
     }
 
     private function handleUploadBukti(?array $file): ?string
@@ -299,7 +553,7 @@ class PemesananController
             throw new Exception('Gagal membuat folder upload bukti pembayaran.');
         }
 
-        $fileName = 'bukti_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $fileName   = 'bukti_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         $targetPath = $uploadDir . $fileName;
 
         if (!move_uploaded_file((string) $file['tmp_name'], $targetPath)) {

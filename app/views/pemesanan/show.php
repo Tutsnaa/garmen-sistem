@@ -127,7 +127,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                         class="d-flex flex-wrap gap-2 align-items-center pt-3 border-top">
                         <input type="hidden" name="id_pemesanan" value="<?= (int) ($pemesanan['id'] ?? 0); ?>">
                         <select name="status_pemesanan" class="form-select form-select-sm" style="max-width: 220px;">
-                            <?php foreach (['Pending', 'Sedang Dijahit', 'Selesai', 'Dibatalkan'] as $st): ?>
+                            <?php foreach (['Pending', 'Sedang Diproses', 'Sedang Dijahit', 'Selesai', 'Dibatalkan'] as $st): ?>
                             <option value="<?= htmlspecialchars($st); ?>" <?= $status === $st ? 'selected' : ''; ?>>
                                 <?= htmlspecialchars($st); ?>
                             </option>

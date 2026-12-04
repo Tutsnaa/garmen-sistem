@@ -1,17 +1,18 @@
 <?php
 // app/views/pemesanan/cek_status.php
-$kodeInput      = $kodeInput ?? '';
-$telpInput      = $telpInput ?? '';
-$sudahCari      = $sudahCari ?? false;
+$kodeInput = $kodeInput ?? '';
+$telpInput = $telpInput ?? '';
+$sudahCari = $sudahCari ?? false;
 $hasilPencarian = $hasilPencarian ?? null;
 $errorPencarian = $errorPencarian ?? null;
-$isLoggedIn     = isset($_SESSION['user']);
+$isLoggedIn = isset($_SESSION['user']);
 
 $status = $hasilPencarian['status_pemesanan'] ?? 'Pending';
 $progressMap = [
-    'Pending'        => ['percent' => 25,  'badge' => 'bg-warning text-dark', 'label' => 'Menunggu Antrean / Proses'],
-    'Sedang Dijahit' => ['percent' => 65,  'badge' => 'bg-primary',           'label' => 'Sedang Dijahit di Produksi'],
-    'Selesai'        => ['percent' => 100, 'badge' => 'bg-success',           'label' => 'Pesanan Selesai Dijahit'],
+    'Pending' => ['percent' => 25, 'badge' => 'bg-warning text-dark', 'label' => 'Menunggu Antrean'],
+    'Sedang Diproses' => ['percent' => 45, 'badge' => 'bg-info text-dark', 'label' => 'Pesanan Sedang Diproses'],
+    'Sedang Dijahit' => ['percent' => 75, 'badge' => 'bg-primary', 'label' => 'Sedang Dijahit di Produksi'],
+    'Selesai' => ['percent' => 100, 'badge' => 'bg-success', 'label' => 'Pesanan Selesai Dijahit'],
 ];
 $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-secondary', 'label' => $status];
 ?>
@@ -22,10 +23,8 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cek Status Pesanan Pelanggan - Sistem Garmen</title>
-
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-
     <style>
     :root {
         --primary-color: #2b5748;
@@ -42,6 +41,15 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
     .brand-header {
         background-color: var(--primary-color);
         color: #ffffff;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1030;
+    }
+
+    body {
+        padding-top: 70px;
     }
 
     .btn-primary-green {
@@ -76,6 +84,27 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
         background-color: #eef3f1 !important;
         white-space: nowrap;
     }
+
+    .progress-labels {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .progress-labels span {
+        font-size: 0.75rem;
+        text-align: center;
+    }
+
+    @media (max-width: 576px) {
+        .progress-labels {
+            gap: 4px;
+        }
+
+        .progress-labels span {
+            font-size: 0.65rem;
+        }
+    }
     </style>
 </head>
 
@@ -95,7 +124,6 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
             </div>
         </div>
     </nav>
-
     <div class="container py-4 py-md-5" style="max-width: 960px;">
         <!-- Form Pencarian -->
         <div class="card status-card mb-4">
@@ -105,17 +133,14 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
                     Masukkan <strong>Kode Pemesanan</strong> Anda (contoh: <code>ORD-20261123-7K9M2X</code>) untuk
                     melihat status jahitan, deadline, dan ringkasan pembayaran.
                 </p>
-
                 <form action="index.php" method="GET" class="row g-3 align-items-end">
                     <input type="hidden" name="action" value="cek_status">
-
                     <div class="col-md-9">
                         <label class="form-label fw-semibold">Kode Pemesanan <span class="text-danger">*</span></label>
                         <input type="text" name="kode" class="form-control text-uppercase"
                             value="<?= htmlspecialchars($kodeInput) ?>" placeholder="Contoh: ORD-20261123-7K9M2X"
                             autocomplete="off" required>
                     </div>
-
                     <div class="col-md-3">
                         <button type="submit" class="btn btn-primary-green w-100 py-2">
                             <i class="fa-solid fa-search me-1"></i> Cari Pesanan
@@ -124,38 +149,33 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
                 </form>
             </div>
         </div>
-
         <?php if (!empty($errorPencarian)): ?>
         <div class="alert alert-warning rounded-3 shadow-sm" role="alert">
             <i class="fa-solid fa-circle-info me-1"></i> <?= htmlspecialchars($errorPencarian) ?>
         </div>
         <?php endif; ?>
-
         <?php if ($hasilPencarian): ?>
         <?php
-            $totalHarga  = (float) ($hasilPencarian['total_harga_keseluruhan'] ?? 0);
-            $sudahBayar  = (float) ($hasilPencarian['total_sudah_bayar'] ?? 0);
-            $sisaBayar   = (float) ($hasilPencarian['sisa_bayar'] ?? 0);
-            $details     = $hasilPencarian['details'] ?? [];
+            $totalHarga = (float) ($hasilPencarian['total_harga_keseluruhan'] ?? 0);
+            $sudahBayar = (float) ($hasilPencarian['total_sudah_bayar'] ?? 0);
+            $sisaBayar = (float) ($hasilPencarian['sisa_bayar'] ?? 0);
+            $details = $hasilPencarian['details'] ?? [];
             $pembayarans = $hasilPencarian['pembayarans'] ?? [];
             ?>
-
         <!-- Hasil Status & Progres -->
         <div class="card status-card mb-4">
             <div class="card-body p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
                     <div>
                         <div class="small text-muted">Kode Pemesanan</div>
-                        <h5 class="fw-bold mb-0"><?= htmlspecialchars($hasilPencarian['kode_pemesanan']) ?></h5>
+                        <h5 class="fw-bold mb-0"><?= htmlspecialchars($hasilPencarian['kode_pemesanan'] ?? '-') ?></h5>
                     </div>
                     <div class="text-md-end">
-                        <span class="badge <?= $progressInfo['badge'] ?> fs-6 px-3 py-2">
-                            <?= htmlspecialchars($status) ?>
-                        </span>
+                        <span
+                            class="badge <?= $progressInfo['badge'] ?> fs-6 px-3 py-2"><?= htmlspecialchars($status) ?></span>
                         <div class="small text-muted mt-1"><?= htmlspecialchars($progressInfo['label']) ?></div>
                     </div>
                 </div>
-
                 <!-- Progress Bar Tahapan -->
                 <div class="mb-4">
                     <div class="d-flex justify-content-between small text-muted mb-1">
@@ -168,17 +188,18 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
                             aria-valuenow="<?= (int) $progressInfo['percent'] ?>" aria-valuemin="0" aria-valuemax="100">
                         </div>
                     </div>
-                    <div class="d-flex justify-content-between small mt-2">
+                    <div class="progress-labels mt-2">
                         <span class="<?= $progressInfo['percent'] >= 25 ? 'fw-semibold text-dark' : 'text-muted' ?>">1.
                             Pending</span>
-                        <span class="<?= $progressInfo['percent'] >= 65 ? 'fw-semibold text-dark' : 'text-muted' ?>">2.
-                            Sedang Dijahit</span>
+                        <span class="<?= $progressInfo['percent'] >= 45 ? 'fw-semibold text-dark' : 'text-muted' ?>">2.
+                            Diproses</span>
+                        <span class="<?= $progressInfo['percent'] >= 75 ? 'fw-semibold text-dark' : 'text-muted' ?>">3.
+                            Dijahit</span>
                         <span
-                            class="<?= $progressInfo['percent'] >= 100 ? 'fw-semibold text-success' : 'text-muted' ?>">3.
+                            class="<?= $progressInfo['percent'] >= 100 ? 'fw-semibold text-success' : 'text-muted' ?>">4.
                             Selesai</span>
                     </div>
                 </div>
-
                 <!-- Informasi Waktu & Pelanggan -->
                 <div class="row g-3">
                     <div class="col-sm-6 col-md-3">
@@ -214,7 +235,6 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
                 </div>
             </div>
         </div>
-
         <!-- Rincian Item Pesanan -->
         <div class="card status-card mb-4">
             <div class="card-header bg-white py-3">
@@ -257,7 +277,6 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
                 </div>
             </div>
         </div>
-
         <!-- Ringkasan & Riwayat Pembayaran -->
         <div class="card status-card">
             <div class="card-header bg-white py-3">
@@ -282,13 +301,11 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
                     <div class="col-md-4">
                         <div class="p-3 rounded-3 bg-light">
                             <div class="small text-muted">Sisa Pembayaran</div>
-                            <div class="fw-bold <?= $sisaBayar > 0 ? 'text-danger' : 'text-success' ?> mt-1">
-                                Rp <?= number_format($sisaBayar, 0, ',', '.') ?>
-                            </div>
+                            <div class="fw-bold <?= $sisaBayar > 0 ? 'text-danger' : 'text-success' ?> mt-1">Rp
+                                <?= number_format($sisaBayar, 0, ',', '.') ?></div>
                         </div>
                     </div>
                 </div>
-
                 <?php if (!empty($pembayarans)): ?>
                 <div class="table-responsive">
                     <table class="table table-sm table-bordered align-middle mb-0 custom-table">
@@ -319,7 +336,6 @@ $progressInfo = $progressMap[$status] ?? ['percent' => 25, 'badge' => 'bg-second
         </div>
         <?php endif; ?>
     </div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 

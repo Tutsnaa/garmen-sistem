@@ -7,6 +7,27 @@ $members   = $members ?? [];
 $pesan     = $pesan ?? ($_GET['pesan'] ?? null);
 $tipe      = $tipe ?? (($_GET['tipe'] ?? 'success') === 'danger' ? 'danger' : 'success');
 
+// Ambil detail ukuran per model jika belum terlampir di tiap baris $models
+$detailByModel = [];
+if (isset($this) && isset($this->model) && method_exists($this->model, 'getDetailUkuranByModelId')) {
+    foreach ($models as $mRow) {
+        $mId = (int) ($mRow['id'] ?? 0);
+        if ($mId > 0) {
+            if (!empty($mRow['detail_ukuran']) && is_array($mRow['detail_ukuran'])) {
+                $detailByModel[$mId] = $mRow['detail_ukuran'];
+            } else {
+                $detailByModel[$mId] = $this->model->getDetailUkuranByModelId($mId);
+            }
+        }
+    }
+}
+
+$kategoriLabelMap = [
+    'atasan'  => 'Atasan',
+    'bawahan' => 'Bawahan',
+    'terusan' => 'Terusan',
+];
+
 require_once __DIR__ . '/../layout/header.php';
 require_once __DIR__ . '/../layout/navbar.php';
 ?>
@@ -38,14 +59,15 @@ require_once __DIR__ . '/../layout/navbar.php';
 <div class="container my-5">
     <!-- Header Halaman -->
     <div class="p-4 bg-white rounded-4 shadow-sm border-start border-4 mb-4"
-        style="border-color: var(--primary-color) !important;">
+        style="border-color: var(--primary-color, #2b5748) !important;">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <h3 class="fw-bold text-dark mb-1">
-                    <i class="fa-solid fa-shirt me-2" style="color: var(--primary-color);"></i>Data Model Pakaian
+                    <i class="fa-solid fa-shirt me-2" style="color: var(--primary-color, #2b5748);"></i>Data Model
+                    Pakaian
                 </h3>
                 <p class="text-muted small mb-0">
-                    Kelola katalog model pakaian, ukuran, harga dasar, dan foto sampel.
+                    Kelola katalog model pakaian, kategori, ukuran dasar, rincian ukuran multi-size, dan foto sampel.
                 </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
@@ -77,8 +99,9 @@ require_once __DIR__ . '/../layout/navbar.php';
                         <th style="width: 5%;" class="text-center">No</th>
                         <th style="width: 8%;" class="text-center">Foto</th>
                         <th>Nama Model</th>
+                        <th>Kategori</th>
                         <th>Member</th>
-                        <th>Ukuran</th>
+                        <th>Ukuran Dasar</th>
                         <th class="text-end">Harga Dasar</th>
                         <th>Catatan</th>
                         <th style="width: 12%;" class="text-center">Aksi</th>
@@ -87,7 +110,17 @@ require_once __DIR__ . '/../layout/navbar.php';
                 <tbody>
                     <?php if (count($models) > 0): ?>
                     <?php $no = 1; foreach ($models as $row): ?>
-                    <?php $fotoUrl = !empty($row['foto_sampel']) ? htmlspecialchars($row['foto_sampel'], ENT_QUOTES) : ''; ?>
+                    <?php
+                        $rowId      = (int) ($row['id'] ?? 0);
+                        $fotoUrl    = !empty($row['foto_sampel']) ? htmlspecialchars($row['foto_sampel'], ENT_QUOTES) : '';
+                        $katRaw     = strtolower((string) ($row['kategori'] ?? 'atasan'));
+                        $katText    = $kategoriLabelMap[$katRaw] ?? ucfirst($katRaw);
+                        $ukuranDas  = trim((string) ($row['ukuran_dasar'] ?? ''));
+                        $jmlDetail  = (int) ($row['jumlah_detail_ukuran'] ?? 0);
+                        $jmlSize    = (int) ($row['jumlah_ukuran'] ?? 0);
+                        $detailRows = $detailByModel[$rowId] ?? [];
+                        $detailJson = htmlspecialchars(json_encode($detailRows, JSON_UNESCAPED_UNICODE), ENT_QUOTES);
+                    ?>
                     <tr>
                         <td class="text-center"><?= $no++; ?></td>
                         <td class="text-center">
@@ -100,18 +133,30 @@ require_once __DIR__ . '/../layout/navbar.php';
                             <?php endif; ?>
                         </td>
                         <td class="fw-semibold"><?= htmlspecialchars($row['nama_model'] ?? ''); ?></td>
+                        <td>
+                            <span class="badge bg-light text-dark border">
+                                <?= htmlspecialchars($katText); ?>
+                            </span>
+                        </td>
                         <td><?= htmlspecialchars($row['nama_member'] ?? '-'); ?></td>
-                        <td><?= htmlspecialchars($row['ukuran'] ?? '-'); ?></td>
+                        <td>
+                            <div><?= htmlspecialchars($ukuranDas !== '' ? $ukuranDas : '-'); ?></div>
+                            <?php if ($jmlDetail > 0): ?>
+                            <small class="text-muted">
+                                <?= $jmlSize > 0 ? $jmlSize . ' size · ' : ''; ?><?= $jmlDetail; ?> baris ukuran
+                            </small>
+                            <?php endif; ?>
+                        </td>
                         <td class="text-end text-nowrap fw-semibold">
                             Rp <?= number_format((float) ($row['harga_dasar'] ?? 0), 0, ',', '.'); ?>
                         </td>
                         <td><?= htmlspecialchars($row['catatan'] ?? '-'); ?></td>
                         <td class="text-center text-nowrap">
-                            <a href="index.php?action=model_pakaian_edit&id=<?= (int) $row['id']; ?>"
-                                class="btn btn-warning btn-sm" title="Edit">
+                            <a href="index.php?action=model_pakaian_update&id=<?= $rowId; ?>"
+                                class="btn btn-warning btn-sm" title="Update">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </a>
-                            <a href="index.php?action=model_pakaian_delete&id=<?= (int) $row['id']; ?>"
+                            <a href="index.php?action=model_pakaian_delete&id=<?= $rowId; ?>"
                                 class="btn btn-danger btn-sm" title="Hapus"
                                 onclick="return confirm('Yakin ingin menghapus model pakaian ini?')">
                                 <i class="fa-solid fa-trash"></i>
@@ -121,7 +166,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                     <?php endforeach; ?>
                     <?php else: ?>
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-5">
+                        <td colspan="9" class="text-center text-muted py-5">
                             <i class="fa-regular fa-folder-open fa-2x mb-2 d-block opacity-50"></i>
                             Belum ada data model pakaian.
                         </td>
@@ -132,5 +177,85 @@ require_once __DIR__ . '/../layout/navbar.php';
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modalEl = document.getElementById('modalEditModel');
+    if (!modalEl) {
+        console.error('Elemen modalEditModel tidak ditemukan.');
+        return;
+    }
+
+    const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    function isiFormDariTombol(btn) {
+        if (!btn) return;
+
+        const elId = document.getElementById('edit_id');
+        const elNama = document.getElementById('edit_nama_model');
+        const elKategori = document.getElementById('edit_kategori');
+        const elUkuranDasar = document.getElementById('edit_ukuran_dasar');
+        const elMember = document.getElementById('edit_id_member');
+        const elHarga = document.getElementById('edit_harga_dasar');
+        const elCatatan = document.getElementById('edit_catatan');
+
+        if (elId) elId.value = btn.getAttribute('data-id') || '';
+        if (elNama) elNama.value = btn.getAttribute('data-nama') || '';
+        if (elKategori) elKategori.value = btn.getAttribute('data-kategori') || 'atasan';
+        if (elUkuranDasar) elUkuranDasar.value = btn.getAttribute('data-ukuran-dasar') || '';
+        if (elMember) elMember.value = btn.getAttribute('data-member') || '';
+        if (elHarga) elHarga.value = btn.getAttribute('data-harga') || '0.00';
+        if (elCatatan) elCatatan.value = btn.getAttribute('data-catatan') || '';
+
+        let parsedDetail = [];
+        const rawDetail = btn.getAttribute('data-detail-ukuran');
+        if (rawDetail) {
+            try {
+                const tmp = JSON.parse(rawDetail);
+                if (Array.isArray(tmp)) {
+                    parsedDetail = tmp;
+                }
+            } catch (err) {
+                console.warn('Gagal parse data-detail-ukuran:', err);
+                parsedDetail = [];
+            }
+        }
+
+        if (typeof window.renderDetailUkuranEdit === 'function') {
+            window.renderDetailUkuranEdit(parsedDetail);
+        }
+
+        const fileInput = document.getElementById('edit_foto_sampel');
+        const previewImg = document.getElementById('edit_foto_preview');
+        const noFotoText = document.getElementById('edit_no_foto');
+        const hapusWrapper = document.getElementById('edit_hapus_foto_wrapper');
+        const hapusCheckbox = document.getElementById('edit_hapus_foto');
+
+        if (fileInput) fileInput.value = '';
+        if (hapusCheckbox) hapusCheckbox.checked = false;
+
+        const fotoUrl = btn.getAttribute('data-foto') || '';
+        if (fotoUrl && previewImg && noFotoText && hapusWrapper) {
+            previewImg.src = fotoUrl;
+            previewImg.classList.remove('d-none');
+            noFotoText.classList.add('d-none');
+            hapusWrapper.classList.remove('d-none');
+        } else if (previewImg && noFotoText && hapusWrapper) {
+            previewImg.src = '';
+            previewImg.classList.add('d-none');
+            noFotoText.classList.remove('d-none');
+            hapusWrapper.classList.add('d-none');
+        }
+    }
+
+    document.querySelectorAll('.btn-edit-model').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            isiFormDariTombol(this);
+            bsModal.show();
+        });
+    });
+});
+</script>
 
 <?php require_once __DIR__ . '/../layout/footer.php'; ?>

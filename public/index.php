@@ -189,43 +189,52 @@ switch ($action) {
         break;
 
 // ==========================================
-    // PEMESANAN ROUTES
-    // ==========================================
-    case 'pemesanan':
-    case 'pemesanan_index':
-        cekLogin();
-        $pemesananController = new PemesananController($pdo);
-        $pemesananController->index();
-        break;
+// PEMESANAN ROUTES
+// ==========================================
+case 'pemesanan':
+case 'pemesanan_index':
+    cekLogin();
+    $pemesananController = new PemesananController($pdo);
+    $pemesananController->index();
+    break;
 
-    case 'pemesanan_create':
-        cekLogin();
-        $pemesananController = new PemesananController($pdo);
-        $pemesananController->create();
-        break;
+case 'pemesanan_create':
+    cekLogin();
+    $pemesananController = new PemesananController($pdo);
+    $pemesananController->create();
+    break;
 
-    case 'pemesanan_store':
-        cekLogin();
-        $pemesananController = new PemesananController($pdo);
-        $pemesananController->store();
-        break;
-        case 'pemesanan_show':
-        cekLogin();
-        $pemesananController = new PemesananController($pdo);
-        $pemesananController->show();
-        break;
+case 'pemesanan_simpan_model_baru':
+    cekLogin();
+    $pemesananController = new PemesananController($pdo);
+    $pemesananController->simpanModelBaru();
+    break;
 
-    case 'pemesanan_bayar':
-        cekLogin();
-        $pemesananController = new PemesananController($pdo);
-        $pemesananController->bayar();
-        break;
+case 'pemesanan_store':
+    cekLogin();
+    $pemesananController = new PemesananController($pdo);
+    $pemesananController->store();
+    break;
 
-    case 'pemesanan_update_status':
-        cekLogin();
-        $pemesananController = new PemesananController($pdo);
-        $pemesananController->updateStatus();
-        break;
+case 'pemesanan_show':
+    cekLogin();
+    $pemesananController = new PemesananController($pdo);
+    $pemesananController->show();
+    break;
+
+case 'pemesanan_bayar':
+    cekLogin();
+    $pemesananController = new PemesananController($pdo);
+    $pemesananController->bayar();
+    break;
+
+case 'pemesanan_update_status':
+    cekLogin();
+    $pemesananController = new PemesananController($pdo);
+    $pemesananController->updateStatus();
+    break;
+
+    
         // ==========================================
     // PUBLIC PELANGGAN ROUTES (TANPA LOGIN)
     // ==========================================

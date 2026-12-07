@@ -8,21 +8,119 @@ class ModelPakaianController
     private ModelPakaian $model;
     private string $uploadDir;
     private string $uploadUrlPrefix;
+    private PDO $db;
 
     private const ALLOWED_KATEGORI = ['atasan', 'bawahan', 'terusan'];
 
     public function __construct(PDO $db)
-    {
-        $this->model = new ModelPakaian($db);
+{
+    $this->db = $db;
+    $this->model = new ModelPakaian($db);
 
-        // Folder penyimpanan fisik foto sampel di dalam public/uploads/model_pakaian
-        $this->uploadDir       = __DIR__ . '/../../public/uploads/model_pakaian';
-        $this->uploadUrlPrefix = 'uploads/model_pakaian/';
+    $this->uploadDir       = __DIR__ . '/../../public/uploads/model_pakaian';
+    $this->uploadUrlPrefix = 'uploads/model_pakaian/';
 
-        if (!is_dir($this->uploadDir)) {
-            mkdir($this->uploadDir, 0775, true);
-        }
+    if (!is_dir($this->uploadDir)) {
+        mkdir($this->uploadDir, 0775, true);
     }
+}
+
+
+public function storeAjax(): void
+{
+    while (ob_get_level() > 0) ob_end_clean();
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['success' => false, 'message' => 'Metode request tidak diizinkan.']);
+        exit;
+    }
+
+    $fotoSampel = null;
+
+    try {
+        $kategori = $this->normalizeKategori($_POST['kategori'] ?? 'atasan');
+        $namaModel = trim((string) ($_POST['nama_model'] ?? ''));
+        $hargaDasar = $_POST['harga_dasar'] ?? '0';
+        $idMember = $this->normalizeMemberId($_POST['id_member'] ?? null);
+        $ukuranDasar = $this->normalizeUkuranDasar($_POST['ukuran_dasar'] ?? $_POST['ukuran'] ?? null);
+        $catatan = trim((string) ($_POST['catatan'] ?? ''));
+
+        if ($namaModel === '') {
+            throw new Exception('Nama model wajib diisi.');
+        }
+
+        if (!is_numeric($hargaDasar) || (float) $hargaDasar <= 0) {
+            throw new Exception('Harga dasar harus lebih dari 0.');
+        }
+
+        if ($idMember === null) {
+            throw new Exception('Member wajib dipilih terlebih dahulu.');
+        }
+
+        // Terima detail ukuran dalam format JSON maupun array asli.
+        $detailSizes = $this->parseDetailUkuran($_POST);
+
+        if (!empty($_FILES['foto_sampel']['name'])) {
+            $uploadResult = $this->handleUpload($_FILES['foto_sampel']);
+
+            if (!$uploadResult['success']) {
+                throw new Exception($uploadResult['error']);
+            }
+
+            $fotoSampel = $uploadResult['path'];
+        }
+
+        // Gunakan fungsi create asli dari ModelPakaian.
+        $idModelBaru = $this->model->create([
+            'id_member' => $idMember,
+            'kategori' => $kategori,
+            'nama_model' => $namaModel,
+            'ukuran_dasar' => $ukuranDasar,
+            'catatan' => $catatan,
+            'detail_ukuran' => $detailSizes,
+            'foto_sampel' => $fotoSampel,
+            'harga_dasar' => (float) $hargaDasar
+        ]);
+
+        if ((int) $idModelBaru <= 0) {
+            throw new Exception('Gagal menyimpan model pakaian.');
+        }
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Model pakaian dan detail ukuran berhasil disimpan.',
+            'data' => [
+                'id' => (int) $idModelBaru,
+                'id_member' => $idMember,
+                'kategori' => $kategori,
+                'nama_model' => $namaModel,
+                'ukuran_dasar' => $ukuranDasar,
+                'harga_dasar' => (float) $hargaDasar,
+                'catatan' => $catatan,
+                'foto_sampel' => $fotoSampel,
+                'detail_ukuran' => $detailSizes
+            ]
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+
+    } catch (Throwable $e) {
+        if ($fotoSampel) {
+            $this->deletePhysicalFile($fotoSampel);
+        }
+
+        error_log('AJAX simpan model pakaian: ' . $e->getMessage());
+        http_response_code(400);
+
+        echo json_encode([
+            'success' => false,
+            'message' => $e->getMessage()
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
 
     /**
      * Menampilkan halaman daftar model pakaian

@@ -25,38 +25,44 @@ class MemberModel
         return $member ?: null;
     }
 
-    public function create(array $data): bool
-    {
-        $sql = "INSERT INTO {$this->table} (
-                    nama_lengkap,
-                    nama_pic,
-                    no_telepon,
-                    alamat,
-                    email,
-                    keterangan,
-                    status
-                ) VALUES (
-                    :nama_lengkap,
-                    :nama_pic,
-                    :no_telepon,
-                    :alamat,
-                    :email,
-                    :keterangan,
-                    :status
-                )";
+   public function create(array $data): int|false
+{
+    $sql = "INSERT INTO {$this->table} (
+                nama_lengkap,
+                nama_pic,
+                no_telepon,
+                alamat,
+                email,
+                keterangan,
+                status
+            ) VALUES (
+                :nama_lengkap,
+                :nama_pic,
+                :no_telepon,
+                :alamat,
+                :email,
+                :keterangan,
+                :status
+            )";
 
-        $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([
-            ':nama_lengkap' => $data['nama_lengkap'],
-            ':nama_pic'     => $data['nama_pic'],
-            ':no_telepon'   => $data['no_telepon'],
-            ':alamat'       => $data['alamat'],
-            ':email'        => $data['email'],
-            ':keterangan'   => $data['keterangan'],
-            ':status'       => $data['status'],
-        ]);
+    $stmt = $this->pdo->prepare($sql);
+
+    $saved = $stmt->execute([
+        ':nama_lengkap' => $data['nama_lengkap'],
+        ':nama_pic'     => $data['nama_pic'],
+        ':no_telepon'   => $data['no_telepon'],
+        ':alamat'       => $data['alamat'],
+        ':email'        => $data['email'],
+        ':keterangan'   => $data['keterangan'],
+        ':status'       => $data['status'],
+    ]);
+
+    if (!$saved) {
+        return false;
     }
 
+    return (int) $this->pdo->lastInsertId();
+}
     public function update(int $id, array $data): bool
     {
         $sql = "UPDATE {$this->table} SET

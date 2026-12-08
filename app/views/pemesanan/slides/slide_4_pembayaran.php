@@ -127,26 +127,39 @@
                     </div>
 
                     <!-- TIPE PEMBAYARAN -->
-                    <div class="col-md-6">
-                        <label for="tipePembayaran" class="form-label fw-semibold">
-                            Tipe Pembayaran
-                        </label>
+<div class="col-md-6">
+    <label for="tipePembayaran" class="form-label fw-semibold">
+        Tipe Pembayaran
+    </label>
 
-                        <select id="tipePembayaran" name="tipe_pembayaran" class="form-select">
-                            <option value="DP" selected>DP</option>
-                            <option value="Pelunasan">Pelunasan</option>
-                        </select>
-                    </div>
+    <select
+        id="tipePembayaran"
+        name="tipe_pembayaran"
+        class="form-select"
+    >
+        <option value="DP" selected>DP</option>
+        <option value="Pelunasan">Pelunasan</option>
+    </select>
+</div>
 
-                    <!-- JENIS PEMBAYARAN -->
-                    <div class="col-md-6">
-                        <label for="jenisPembayaran" class="form-label fw-semibold">
-                            Jenis Pembayaran <span class="text-danger">*</span>
-                        </label>
+                    <!-- METODE PEMBAYARAN -->
+<div class="col-md-6">
+    <label for="metodePembayaran" class="form-label fw-semibold">
+        Metode Pembayaran <span class="text-danger">*</span>
+    </label>
 
-                        <input type="text" name="jenis_pembayaran" id="jenisPembayaran" class="form-control"
-                            maxlength="50" placeholder="Contoh: Transfer BCA, Tunai, QRIS" required>
-                    </div>
+    <select
+        name="metode_pembayaran"
+        id="metodePembayaran"
+        class="form-select"
+        required
+    >
+        <option value="">-- Pilih Metode Pembayaran --</option>
+        <option value="qris">QRIS</option>
+        <option value="transfer">Transfer</option>
+        <option value="cash">Cash / Tunai</option>
+    </select>
+</div>
 
                     <!-- JUMLAH BAYAR -->
                     <div class="col-md-6">

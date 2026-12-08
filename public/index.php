@@ -9,13 +9,38 @@ require_once __DIR__ . '/../app/controllers/PenggunaController.php';
 require_once __DIR__ . '/../app/controllers/ModelPakaianController.php';
 require_once __DIR__ . '/../app/controllers/PemesananController.php';
 
-// 2. Tangkap parameter action dari URL (Default ke 'login' jika belum login, atau 'dashboard' jika sudah)
+// 2. Tangkap parameter action dari URL
 $action = $_GET['action'] ?? (isset($_SESSION['user']) ? 'dashboard' : 'login');
 
 // 3. Helper Function untuk Proteksi Halaman
 function cekLogin() {
     if (!isset($_SESSION['user'])) {
         header('Location: index.php?action=login');
+        exit;
+    }
+}
+
+// Helper untuk endpoint AJAX: balasan selalu JSON
+function cekLoginAjax() {
+    if (!isset($_SESSION['user'])) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'success' => false,
+            'message' => 'Sesi login berakhir. Silakan login kembali.'
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
+function wajibPostAjax() {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'success' => false,
+            'message' => 'Metode request tidak diizinkan.'
+        ], JSON_UNESCAPED_UNICODE);
         exit;
     }
 }
@@ -188,270 +213,92 @@ switch ($action) {
         $modelPakaianController->delete();
         break;
 
-       case 'model_pakaian_store_ajax':
-    require_once __DIR__ . '/../app/controllers/ModelPakaianController.php';
-    $controller = new ModelPakaianController($db);
-    $controller->storeAjax();
-    break;
-    cekLogin();
+    // AJAX: simpan model baru dari wizard pemesanan (Slide 2)
+    case 'model_pakaian_store_ajax':
+        cekLoginAjax();
+        wajibPostAjax();
+        $modelPakaianController = new ModelPakaianController($pdo); // <- $pdo, bukan $db
+        $modelPakaianController->storeAjax();
+        break;
 
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
+    // ==========================================
+    // PEMESANAN ROUTES
+    // ==========================================
+    case 'pemesanan':
+    case 'pemesanan_index':
+        cekLogin();
+        $pemesananController = new PemesananController($pdo);
+        $pemesananController->index();
+        break;
+
+    case 'pemesanan_create':
+        cekLogin();
+        $pemesananController = new PemesananController($pdo);
+        $pemesananController->create();
+        break;
+
+    // AJAX: simpan member baru dari wizard pemesanan (Slide 1)
+    case 'pemesanan_simpan_member_baru':
         header('Content-Type: application/json; charset=utf-8');
+        cekLoginAjax();
+        wajibPostAjax();
 
-        echo json_encode([
-            'success' => false,
-            'message' => 'Metode request tidak diizinkan.'
-        ]);
-        exit;
-    }
+        try {
+            $newMember = $_POST['new_member'] ?? [];
 
-    $modelPakaianController = new ModelPakaianController($pdo);
-    $modelPakaianController->storeAjax();
-    break;
+            if (!is_array($newMember) || empty($newMember)) {
+                http_response_code(422);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Data member belum diisi.'
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
 
+            $memberController = new MemberController($pdo);
+            $result = $memberController->store($newMember);
 
-// ==========================================
-// PEMESANAN ROUTES
-// ==========================================
-case 'pemesanan':
-case 'pemesanan_index':
-    cekLogin();
-    $pemesananController = new PemesananController($pdo);
-    $pemesananController->index();
-    break;
-
-case 'pemesanan_create':
-    cekLogin();
-    $pemesananController = new PemesananController($pdo);
-    $pemesananController->create();
-    break;
-
-
-
-    header('Content-Type: application/json; charset=utf-8');
-
-    // Periksa login
-    if (!isset($_SESSION['user'])) {
-        http_response_code(401);
-
-        echo json_encode([
-            'success' => false,
-            'message' => 'Sesi login berakhir. Silakan login kembali.'
-        ]);
-
-        exit;
-    }
-
-    // Hanya menerima POST
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
-
-        echo json_encode([
-            'success' => false,
-            'message' => 'Metode request tidak diizinkan.'
-        ]);
-
-        exit;
-    }
-
-    try {
-        $memberController = new MemberController($pdo);
-
-        // Ambil data dari input new_member[...]
-        $newMember = $_POST['new_member'] ?? [];
-
-        if (!is_array($newMember) || empty($newMember)) {
-            http_response_code(422);
-
+            http_response_code($result['success'] ? 200 : 422);
+            echo json_encode([
+                'success' => $result['success'],
+                'message' => $result['message'],
+                'data'    => ['id' => $result['id'] ?? null]
+            ], JSON_UNESCAPED_UNICODE);
+        } catch (Throwable $e) {
+            error_log('Simpan member baru: ' . $e->getMessage());
+            http_response_code(500);
             echo json_encode([
                 'success' => false,
-                'message' => 'Data member belum dikirim.'
-            ]);
-
-            exit;
+                'message' => 'Terjadi kesalahan saat menyimpan member.'
+            ], JSON_UNESCAPED_UNICODE);
         }
-
-        // Gunakan fungsi penyimpanan asli
-        $result = $memberController->store($newMember);
-
-        http_response_code($result['success'] ? 200 : 422);
-
-        echo json_encode([
-            'success' => $result['success'],
-            'message' => $result['message'],
-            'data' => [
-                'id' => $result['id'] ?? null
-            ]
-        ], JSON_UNESCAPED_UNICODE);
-
-    } catch (Throwable $e) {
-        http_response_code(500);
-
-        echo json_encode([
-            'success' => false,
-            'message' => 'Terjadi kesalahan saat menyimpan member.'
-        ], JSON_UNESCAPED_UNICODE);
-    }
-
-    exit;
-
-    // Pastikan response AJAX berupa JSON jika sesi login berakhir
-    if (!isset($_SESSION['user'])) {
-        http_response_code(401);
-        header('Content-Type: application/json; charset=utf-8');
-
-        echo json_encode([
-            'success' => false,
-            'message' => 'Sesi login berakhir. Silakan login kembali.'
-        ]);
         exit;
-    }
 
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
-        header('Content-Type: application/json; charset=utf-8');
+    case 'pemesanan_store':
+        cekLogin();
+        $pemesananController = new PemesananController($pdo);
+        $pemesananController->store();
+        break;
 
-        echo json_encode([
-            'success' => false,
-            'message' => 'Metode request tidak diizinkan.'
-        ]);
-        exit;
-    }
+    case 'pemesanan_show':
+        cekLogin();
+        $pemesananController = new PemesananController($pdo);
+        $pemesananController->show();
+        break;
 
-    header('Content-Type: application/json; charset=utf-8');
+    case 'pemesanan_bayar':
+        cekLogin();
+        $pemesananController = new PemesananController($pdo);
+        $pemesananController->bayar();
+        break;
 
-    try {
-        $memberController = new MemberController($pdo);
+    case 'pemesanan_update_status':
+        cekLogin();
+        $pemesananController = new PemesananController($pdo);
+        $pemesananController->updateStatus();
+        break;
 
-        // Ambil data dari form Slide 1
-        $newMember = $_POST['new_member'] ?? [];
-
-        // Gunakan fungsi store() asli MemberController
-        $result = $memberController->store($newMember);
-
-        http_response_code($result['success'] ? 200 : 422);
-
-        echo json_encode([
-            'success' => $result['success'],
-            'message' => $result['message'],
-            'data' => [
-                'id' => $result['id'] ?? null
-            ]
-        ], JSON_UNESCAPED_UNICODE);
-
-    } catch (Throwable $e) {
-        http_response_code(500);
-
-        echo json_encode([
-            'success' => false,
-            'message' => 'Terjadi kesalahan saat menyimpan member.'
-        ], JSON_UNESCAPED_UNICODE);
-    }
-
-    exit;
-
-
-// ==========================================
-// AJAX SIMPAN MEMBER BARU DARI PEMESANAN
-// ==========================================
-case 'pemesanan_simpan_member_baru':
-
-    header('Content-Type: application/json; charset=utf-8');
-
-    // Validasi sesi login
-    if (!isset($_SESSION['user'])) {
-        http_response_code(401);
-
-        echo json_encode([
-            'success' => false,
-            'message' => 'Sesi login berakhir. Silakan login kembali.'
-        ]);
-
-        exit;
-    }
-
-    // Validasi metode request
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
-
-        echo json_encode([
-            'success' => false,
-            'message' => 'Metode request tidak diizinkan.'
-        ]);
-
-        exit;
-    }
-
-    try {
-        // Ambil data member dari form
-        $newMember = $_POST['new_member'] ?? [];
-
-        if (!is_array($newMember) || empty($newMember)) {
-            http_response_code(422);
-
-            echo json_encode([
-                'success' => false,
-                'message' => 'Data member belum diisi.'
-            ]);
-
-            exit;
-        }
-
-        // Gunakan controller dan fungsi store asli
-        $memberController = new MemberController($pdo);
-
-        $result = $memberController->store($newMember);
-
-        http_response_code($result['success'] ? 200 : 422);
-
-        echo json_encode([
-            'success' => $result['success'],
-            'message' => $result['message'],
-            'data' => [
-                'id' => $result['id'] ?? null
-            ]
-        ], JSON_UNESCAPED_UNICODE);
-
-    } catch (Throwable $e) {
-
-        http_response_code(500);
-
-        echo json_encode([
-            'success' => false,
-            'message' => 'Terjadi kesalahan saat menyimpan member.'
-        ], JSON_UNESCAPED_UNICODE);
-    }
-
-    exit;
-
-
-case 'pemesanan_store':
-    cekLogin();
-    $pemesananController = new PemesananController($pdo);
-    $pemesananController->store();
-    break;
-
-case 'pemesanan_show':
-    cekLogin();
-    $pemesananController = new PemesananController($pdo);
-    $pemesananController->show();
-    break;
-
-case 'pemesanan_bayar':
-    cekLogin();
-    $pemesananController = new PemesananController($pdo);
-    $pemesananController->bayar();
-    break;
-
-case 'pemesanan_update_status':
-    cekLogin();
-    $pemesananController = new PemesananController($pdo);
-    $pemesananController->updateStatus();
-    break;
-
-    
-        // ==========================================
+    // ==========================================
     // PUBLIC PELANGGAN ROUTES (TANPA LOGIN)
     // ==========================================
     case 'cek_status':
@@ -470,5 +317,4 @@ case 'pemesanan_update_status':
             header('Location: index.php?action=dashboard');
         }
         exit;
-        break;
 }

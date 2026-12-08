@@ -1,4 +1,4 @@
- <!-- ========================================================= -->
+<!-- ========================================================= -->
  <!-- SLIDE 3: RINCIAN UKURAN & JUMLAH ITEM                      -->
  <!-- ========================================================= -->
  <div class="card wizard-card slide-panel d-none" data-slide="3">
@@ -40,8 +40,8 @@
                  </label>
                  <div class="input-group">
                      <span class="input-group-text">Rp</span>
-                     <input type="text" id="itemHargaDisplay" class="form-control text-end" inputmode="numeric"
-                         value="0" autocomplete="off">
+                     <input type="text" id="itemHargaDisplay" class="form-control bg-light text-end fw-bold"
+                         value="0" readonly tabindex="-1">
                  </div>
                  <input type="hidden" name="items[0][harga_satuan]" id="itemHarga" value="0">
              </div>
@@ -100,10 +100,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // ELEMEN SLIDE 3
     // =========================================================
     const selectedModelId = document.getElementById('selectedModelId');
-    const modelMode = document.getElementById('modelMode');
     const badgeModel = document.getElementById('badgeModelTerpilih');
     const sectionSizeQty = document.getElementById('sectionSizeQty');
     const gridSizeQty = document.getElementById('gridSizeQty');
+    const infoHargaDasar = document.getElementById('infoHargaDasar');
 
     const itemUkuran = document.getElementById('itemUkuran');
     const itemRincianJson = document.getElementById('itemRincianJson');
@@ -112,7 +112,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const itemHarga = document.getElementById('itemHarga');
     const itemSubtotalDisplay = document.getElementById('itemSubtotalDisplay');
     const itemSubtotal = document.getElementById('itemSubtotal');
-    const itemCatatan = document.getElementById('itemCatatan');
 
     const totalJumlahItem = document.getElementById('totalJumlahItem');
     const totalHargaDisplay = document.getElementById('totalHargaKeseluruhanDisplay');
@@ -120,113 +119,26 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const btnLanjut = document.querySelector('.slide-panel[data-slide="3"] .btn-next-slide');
 
-    if (!selectedModelId || !itemUkuran || !itemHarga) {
+    if (!selectedModelId || !itemUkuran || !itemHarga || !itemHargaDisplay) {
         console.error('Elemen utama Slide 3 tidak ditemukan.');
         return;
     }
 
-    let modelAktif = null;
+    // ID model yang datanya sudah dimuat ke Slide 3.
+    // Harga/jumlah hanya di-reset jika model BERGANTI, sehingga editan user tidak hilang.
+    let modelIdDimuat = null;
 
     // =========================================================
-    // FORMAT RUPIAH
+    // UTIL
     // =========================================================
     function formatRupiah(angka) {
-        return new Intl.NumberFormat('id-ID').format(
-            Math.max(0, Number(angka) || 0)
-        );
+        return new Intl.NumberFormat('id-ID').format(Math.max(0, Number(angka) || 0));
     }
 
     function angkaBersih(nilai) {
         return Number(String(nilai ?? '').replace(/[^\d]/g, '')) || 0;
     }
 
-    // =========================================================
-    // AMBIL DATA MODEL DARI SLIDE 2
-    // =========================================================
-    function ambilDataModel() {
-        const idModel = selectedModelId.value;
-
-        if (!idModel) return null;
-
-        // Model yang dipilih dari daftar model lama
-        const barisModel = document.querySelector(
-            `.model-row-selectable[data-model-id="${CSS.escape(idModel)}"]`
-        );
-
-        if (barisModel) {
-            let detail = [];
-
-            try {
-                detail = JSON.parse(barisModel.dataset.detail || '[]');
-            } catch (error) {
-                console.error('Gagal membaca detail ukuran model:', error);
-            }
-
-            return {
-                id: idModel,
-                nama: barisModel.dataset.nama || '',
-                kategori: barisModel.dataset.kategori || '',
-                harga: angkaBersih(barisModel.dataset.harga),
-                ukuran: barisModel.dataset.ukuran || '',
-                detail: Array.isArray(detail) ? detail : []
-            };
-        }
-
-        // Model baru yang disimpan melalui AJAX di Slide 2
-        if (window.dataModelBaru) {
-            return window.dataModelBaru;
-        }
-
-        return null;
-    }
-
-    // =========================================================
-    // BANGUN INPUT JUMLAH PER UKURAN
-    // =========================================================
-    function tampilkanDaftarUkuran(detailUkuran) {
-        gridSizeQty.innerHTML = '';
-
-        const daftarSize = [
-            ...new Set(
-                detailUkuran
-                .map(item => String(item.size_label || '').trim())
-                .filter(Boolean)
-            )
-        ];
-
-        if (!daftarSize.length) {
-            sectionSizeQty.classList.add('d-none');
-            return;
-        }
-
-        sectionSizeQty.classList.remove('d-none');
-
-        daftarSize.forEach((size, index) => {
-            const kolom = document.createElement('div');
-            kolom.className = 'col-6 col-md-3';
-
-            kolom.innerHTML = `
-                <label class="form-label fw-semibold">${escapeHtml(size)}</label>
-                <input
-                    type="number"
-                    class="form-control text-end input-jumlah-size"
-                    min="0"
-                    value="0"
-                    data-size="${escapeHtml(size)}"
-                >
-            `;
-
-            gridSizeQty.appendChild(kolom);
-        });
-
-        gridSizeQty.querySelectorAll('.input-jumlah-size').forEach(input => {
-            input.addEventListener('input', hitungTotal);
-        });
-    }
-
-    // =========================================================
-    // ESCAPE HTML
-    // =========================================================
     function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, char => ({
             '&': '&amp;',
@@ -238,19 +150,99 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // =========================================================
-    // HITUNG JUMLAH DAN TOTAL
+    // DATA MODEL DARI SLIDE 2
+    // =========================================================
+    function ambilDataModel() {
+        const idModel = selectedModelId.value;
+        if (!idModel) return null;
+
+        const barisModel = document.querySelector(
+            `.model-row-selectable[data-model-id="${CSS.escape(idModel)}"]`
+        );
+
+        if (barisModel) {
+            let detail = [];
+            try {
+                detail = JSON.parse(barisModel.dataset.detail || '[]');
+            } catch (error) {
+                console.error('Gagal membaca detail ukuran model:', error);
+            }
+
+            return {
+                id: String(idModel),
+                nama: barisModel.dataset.nama || '',
+                kategori: barisModel.dataset.kategori || '',
+                harga: angkaBersih(barisModel.dataset.harga),
+                ukuran: barisModel.dataset.ukuran || '',
+                detail: Array.isArray(detail) ? detail : []
+            };
+        }
+
+        if (window.dataModelBaru) {
+            return window.dataModelBaru;
+        }
+
+        return null;
+    }
+
+    // =========================================================
+    // HARGA SATUAN: TERKUNCI (readonly), selalu dari model di Slide 2
+    // =========================================================
+    function setHarga(angka) {
+        const num = Math.max(0, Number(angka) || 0);
+        itemHarga.value = String(num);
+        itemHargaDisplay.value = formatRupiah(num);
+    }
+
+    // =========================================================
+    // JUMLAH PER UKURAN
+    // =========================================================
+    function tampilkanDaftarUkuran(detailUkuran) {
+        gridSizeQty.innerHTML = '';
+
+        const daftarSize = [...new Set(
+            detailUkuran
+            .map(item => String(item.size_label || '').trim())
+            .filter(Boolean)
+        )];
+
+        if (!daftarSize.length) {
+            sectionSizeQty.classList.add('d-none');
+            itemJumlah.readOnly = false;
+            return;
+        }
+
+        sectionSizeQty.classList.remove('d-none');
+        itemJumlah.readOnly = true; // total dihitung dari jumlah per ukuran
+
+        daftarSize.forEach(size => {
+            const kolom = document.createElement('div');
+            kolom.className = 'col-6 col-md-3';
+            kolom.innerHTML = `
+                <label class="form-label fw-semibold">${escapeHtml(size)}</label>
+                <input type="number" class="form-control text-end input-jumlah-size"
+                    min="0" value="0" data-size="${escapeHtml(size)}">
+            `;
+            gridSizeQty.appendChild(kolom);
+        });
+
+        gridSizeQty.querySelectorAll('.input-jumlah-size').forEach(input => {
+            input.addEventListener('input', hitungTotal);
+        });
+    }
+
+    // =========================================================
+    // HITUNG JUMLAH & TOTAL
     // =========================================================
     function hitungTotal() {
         let jumlah = 0;
         const rincian = {};
-
         const inputSize = gridSizeQty.querySelectorAll('.input-jumlah-size');
 
         if (inputSize.length) {
             inputSize.forEach(input => {
                 const size = input.dataset.size;
                 const qty = Math.max(0, parseInt(input.value, 10) || 0);
-
                 rincian[size] = qty;
                 jumlah += qty;
             });
@@ -263,8 +255,7 @@ document.addEventListener('DOMContentLoaded', function() {
             itemRincianJson.value = JSON.stringify(rincian);
             itemJumlah.value = jumlah;
         } else {
-            jumlah = Math.max(1, parseInt(itemJumlah.value, 10) || 1);
-            itemJumlah.value = jumlah;
+            jumlah = Math.max(0, parseInt(itemJumlah.value, 10) || 0);
             itemRincianJson.value = JSON.stringify({});
         }
 
@@ -286,24 +277,33 @@ document.addEventListener('DOMContentLoaded', function() {
         const model = ambilDataModel();
 
         if (!model) {
+            modelIdDimuat = null;
             badgeModel.textContent = 'Model: Belum dipilih';
             sectionSizeQty.classList.add('d-none');
             gridSizeQty.innerHTML = '';
-            itemHarga.value = 0;
-            itemHargaDisplay.value = '0';
+            itemJumlah.readOnly = false;
+            if (infoHargaDasar) infoHargaDasar.textContent = '';
+            setHarga(0);
+            hitungTotal();
             return;
         }
 
-        modelAktif = model;
-
         badgeModel.textContent = `Model: ${model.nama || '-'}`;
+        if (infoHargaDasar) infoHargaDasar.textContent = 'Harga mengikuti model yang dipilih di Slide 2.';
 
-        itemHarga.value = Number(model.harga) || 0;
-        itemHargaDisplay.value = formatRupiah(model.harga);
+        // Harga SELALU diambil dari model (tidak bisa diubah di Slide 3).
+        setHarga(model.harga);
+
+        // Model sama seperti sebelumnya -> jumlah per ukuran yang sudah diisi dipertahankan.
+        if (modelIdDimuat === model.id) {
+            hitungTotal();
+            return;
+        }
+
+        modelIdDimuat = model.id;
 
         tampilkanDaftarUkuran(model.detail || []);
 
-        // Jika model tidak memiliki ukuran bertingkat
         if (!model.detail || !model.detail.length) {
             itemUkuran.value = model.ukuran || '';
             itemJumlah.value = 1;
@@ -313,7 +313,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // =========================================================
-    // EVENT INPUT
+    // EVENT
     // =========================================================
     itemJumlah.addEventListener('input', function() {
         if (!gridSizeQty.querySelector('.input-jumlah-size')) {
@@ -321,42 +321,31 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    itemHargaDisplay.addEventListener('input', function() {
-        const harga = angkaBersih(this.value);
-
-        itemHarga.value = harga;
-        this.value = formatRupiah(harga);
-
-        hitungTotal();
-    });
-
     // =========================================================
     // VALIDASI SEBELUM LANJUT KE SLIDE 4
     // =========================================================
-
     btnLanjut?.addEventListener('click', function(event) {
         event.preventDefault();
 
         const model = ambilDataModel();
-
         if (!model || !selectedModelId.value) {
             alert('Silakan pilih model pakaian terlebih dahulu.');
             return;
         }
 
+        // Pastikan harga tetap sesuai model (terkunci).
+        setHarga(model.harga);
+
         const harga = Number(itemHarga.value) || 0;
-        const jumlah = Number(itemJumlah.value) || 0;
         const inputSize = gridSizeQty.querySelectorAll('.input-jumlah-size');
 
         if (harga <= 0) {
-            alert('Harga satuan harus lebih dari 0.');
-            itemHargaDisplay.focus();
+            alert('Harga dasar model masih 0. Perbaiki harga pada data Model Pakaian terlebih dahulu.');
             return;
         }
 
         if (inputSize.length > 0) {
             let totalSize = 0;
-
             inputSize.forEach(input => {
                 totalSize += Math.max(0, Number(input.value) || 0);
             });
@@ -366,17 +355,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 inputSize[0].focus();
                 return;
             }
-
-            itemJumlah.value = totalSize;
-        } else if (jumlah < 1) {
+        } else if ((Number(itemJumlah.value) || 0) < 1) {
             alert('Jumlah item minimal 1 pcs.');
             itemJumlah.focus();
             return;
         }
 
+        if (!itemUkuran.value.trim()) {
+            alert('Ringkasan ukuran wajib diisi.');
+            itemUkuran.focus();
+            return;
+        }
+
         hitungTotal();
 
-        // Pastikan fungsi navigasi tersedia
         if (typeof window.showSlide === 'function') {
             window.showSlide(4);
         } else {
@@ -389,13 +381,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // =========================================================
     document.addEventListener('wizard:slide-changed', function(event) {
         const nomorSlide = event.detail?.slide || event.detail?.nomorSlide;
-
         if (Number(nomorSlide) === 3) {
             isiDataModel();
         }
     });
 
-    // Saat model berubah di Slide 2
     document.addEventListener('model:changed', isiDataModel);
 
     // Inisialisasi

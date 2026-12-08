@@ -12,115 +12,195 @@ class ModelPakaianController
 
     private const ALLOWED_KATEGORI = ['atasan', 'bawahan', 'terusan'];
 
+    /**
+     * true  = pesan error menyertakan file & baris (untuk development)
+     * false = pesan error singkat (untuk production)
+     */
+    private const DEBUG = true;
+
     public function __construct(PDO $db)
-{
-    $this->db = $db;
-    $this->model = new ModelPakaian($db);
+    {
+        $this->db    = $db;
+        $this->model = new ModelPakaian($db);
 
-    $this->uploadDir       = __DIR__ . '/../../public/uploads/model_pakaian';
-    $this->uploadUrlPrefix = 'uploads/model_pakaian/';
+        $this->uploadDir       = __DIR__ . '/../../public/uploads/model_pakaian';
+        $this->uploadUrlPrefix = 'uploads/model_pakaian/';
 
-    if (!is_dir($this->uploadDir)) {
-        mkdir($this->uploadDir, 0775, true);
-    }
-}
-
-
-public function storeAjax(): void
-{
-    while (ob_get_level() > 0) ob_end_clean();
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store, no-cache, must-revalidate');
-
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
-        echo json_encode(['success' => false, 'message' => 'Metode request tidak diizinkan.']);
-        exit;
+        if (!is_dir($this->uploadDir)) {
+            @mkdir($this->uploadDir, 0775, true);
+        }
     }
 
-    $fotoSampel = null;
+    /* =====================================================================
+     * AJAX: simpan model baru dari wizard pemesanan (Slide 2)
+     * Selalu mengembalikan JSON, apa pun yang terjadi.
+     * ===================================================================== */
+    public function storeAjax(): void
+    {
+        // Jangan biarkan PHP mencetak warning/notice ke output.
+        @ini_set('display_errors', '0');
+        @ini_set('html_errors', '0');
+        error_reporting(E_ALL);
 
-    try {
-        $kategori = $this->normalizeKategori($_POST['kategori'] ?? 'atasan');
-        $namaModel = trim((string) ($_POST['nama_model'] ?? ''));
-        $hargaDasar = $_POST['harga_dasar'] ?? '0';
-        $idMember = $this->normalizeMemberId($_POST['id_member'] ?? null);
-        $ukuranDasar = $this->normalizeUkuranDasar($_POST['ukuran_dasar'] ?? $_POST['ukuran'] ?? null);
-        $catatan = trim((string) ($_POST['catatan'] ?? ''));
-
-        if ($namaModel === '') {
-            throw new Exception('Nama model wajib diisi.');
+        while (ob_get_level() > 0) {
+            ob_end_clean();
         }
+        ob_start();
 
-        if (!is_numeric($hargaDasar) || (float) $hargaDasar <= 0) {
-            throw new Exception('Harga dasar harus lebih dari 0.');
-        }
+        $phpWarnings = [];
+        $fotoSampel  = null;
+        $selesai     = false;
 
-        if ($idMember === null) {
-            throw new Exception('Member wajib dipilih terlebih dahulu.');
-        }
+        // Warning/Notice/Deprecated: dicatat saja, tidak dicetak.
+        set_error_handler(function ($severity, $message, $file, $line) use (&$phpWarnings) {
+            if (!(error_reporting() & $severity)) {
+                return false;
+            }
+            $phpWarnings[] = $message . ' (' . basename($file) . ':' . $line . ')';
+            error_log('PHP [storeAjax] ' . $message . ' in ' . $file . ':' . $line);
+            return true; // tandai sudah ditangani, tidak dicetak
+        });
 
-        // Terima detail ukuran dalam format JSON maupun array asli.
-        $detailSizes = $this->parseDetailUkuran($_POST);
+        // Fatal error (tidak bisa ditangkap try/catch) tetap dijawab JSON.
+        register_shutdown_function(function () use (&$selesai) {
+            if ($selesai) {
+                return;
+            }
+            $err = error_get_last();
+            if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+                while (ob_get_level() > 0) {
+                    @ob_end_clean();
+                }
+                if (!headers_sent()) {
+                    http_response_code(500);
+                    header('Content-Type: application/json; charset=utf-8');
+                }
+                $msg = 'Fatal error di server.';
+                if (self::DEBUG) {
+                    $msg .= ' ' . $err['message'] . ' (' . basename($err['file']) . ':' . $err['line'] . ')';
+                }
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+            }
+        });
 
-        if (!empty($_FILES['foto_sampel']['name'])) {
-            $uploadResult = $this->handleUpload($_FILES['foto_sampel']);
-
-            if (!$uploadResult['success']) {
-                throw new Exception($uploadResult['error']);
+        try {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                http_response_code(405);
+                $this->jsonOut(['success' => false, 'message' => 'Metode request tidak diizinkan.'], $selesai);
+                return;
             }
 
-            $fotoSampel = $uploadResult['path'];
+            // Request melebihi post_max_size -> $_POST & $_FILES kosong.
+            if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+                throw new Exception(
+                    'Data yang dikirim melebihi batas server (post_max_size = '
+                    . ini_get('post_max_size') . '). Perkecil ukuran foto atau naikkan batas di php.ini.'
+                );
+            }
+
+            $kategori    = $this->normalizeKategori($_POST['kategori'] ?? 'atasan');
+            $namaModel   = trim((string) ($_POST['nama_model'] ?? ''));
+            $hargaDasar  = $_POST['harga_dasar'] ?? '0';
+            $idMember    = $this->normalizeMemberId($_POST['id_member'] ?? null);
+            $ukuranDasar = $this->normalizeUkuranDasar($_POST['ukuran_dasar'] ?? $_POST['ukuran'] ?? null);
+            $catatan     = trim((string) ($_POST['catatan'] ?? ''));
+
+            if ($namaModel === '') {
+                throw new Exception('Nama model wajib diisi.');
+            }
+            if (!is_numeric($hargaDasar) || (float) $hargaDasar <= 0) {
+                throw new Exception('Harga dasar harus lebih dari 0.');
+            }
+            if ($idMember === null) {
+                throw new Exception('Member wajib dipilih terlebih dahulu.');
+            }
+
+            $detailSizes = $this->parseDetailUkuran($_POST);
+
+            if (!empty($_FILES['foto_sampel']['name'])) {
+                $uploadResult = $this->handleUpload($_FILES['foto_sampel']);
+                if (!$uploadResult['success']) {
+                    throw new Exception($uploadResult['error']);
+                }
+                $fotoSampel = $uploadResult['path'];
+            }
+
+            $idModelBaru = $this->model->create([
+                'id_member'     => $idMember,
+                'kategori'      => $kategori,
+                'nama_model'    => $namaModel,
+                'ukuran_dasar'  => $ukuranDasar,
+                'catatan'       => $catatan,
+                'detail_ukuran' => $detailSizes,
+                'foto_sampel'   => $fotoSampel,
+                'harga_dasar'   => (float) $hargaDasar,
+            ]);
+
+            if ((int) $idModelBaru <= 0) {
+                throw new Exception('Gagal menyimpan model pakaian.');
+            }
+
+            $payload = [
+                'success' => true,
+                'message' => 'Model pakaian dan detail ukuran berhasil disimpan.',
+                'data'    => [
+                    'id'            => (int) $idModelBaru,
+                    'id_member'     => $idMember,
+                    'kategori'      => $kategori,
+                    'nama_model'    => $namaModel,
+                    'ukuran_dasar'  => $ukuranDasar,
+                    'harga_dasar'   => (float) $hargaDasar,
+                    'catatan'       => $catatan,
+                    'foto_sampel'   => $fotoSampel,
+                    'detail_ukuran' => $detailSizes,
+                ],
+            ];
+            if (self::DEBUG && !empty($phpWarnings)) {
+                $payload['php_warnings'] = $phpWarnings;
+            }
+
+            $this->jsonOut($payload, $selesai);
+            return;
+        } catch (Throwable $e) {
+            if ($fotoSampel) {
+                $this->deletePhysicalFile($fotoSampel);
+            }
+
+            error_log('AJAX simpan model pakaian: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+
+            $msg = $e->getMessage();
+            if (self::DEBUG && !($e instanceof Exception && get_class($e) === 'Exception')) {
+                $msg .= ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')';
+            }
+
+            http_response_code(400);
+            $out = ['success' => false, 'message' => $msg];
+            if (self::DEBUG && !empty($phpWarnings)) {
+                $out['php_warnings'] = $phpWarnings;
+            }
+            $this->jsonOut($out, $selesai);
+            return;
+        } finally {
+            restore_error_handler();
         }
+    }
 
-        // Gunakan fungsi create asli dari ModelPakaian.
-        $idModelBaru = $this->model->create([
-            'id_member' => $idMember,
-            'kategori' => $kategori,
-            'nama_model' => $namaModel,
-            'ukuran_dasar' => $ukuranDasar,
-            'catatan' => $catatan,
-            'detail_ukuran' => $detailSizes,
-            'foto_sampel' => $fotoSampel,
-            'harga_dasar' => (float) $hargaDasar
-        ]);
-
-        if ((int) $idModelBaru <= 0) {
-            throw new Exception('Gagal menyimpan model pakaian.');
+    /**
+     * Buang semua output liar, lalu kirim JSON bersih.
+     */
+    private function jsonOut(array $payload, bool &$selesai): void
+    {
+        $selesai = true;
+        while (ob_get_level() > 0) {
+            ob_end_clean();
         }
-
-        echo json_encode([
-            'success' => true,
-            'message' => 'Model pakaian dan detail ukuran berhasil disimpan.',
-            'data' => [
-                'id' => (int) $idModelBaru,
-                'id_member' => $idMember,
-                'kategori' => $kategori,
-                'nama_model' => $namaModel,
-                'ukuran_dasar' => $ukuranDasar,
-                'harga_dasar' => (float) $hargaDasar,
-                'catatan' => $catatan,
-                'foto_sampel' => $fotoSampel,
-                'detail_ukuran' => $detailSizes
-            ]
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
-
-    } catch (Throwable $e) {
-        if ($fotoSampel) {
-            $this->deletePhysicalFile($fotoSampel);
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store, no-cache, must-revalidate');
         }
-
-        error_log('AJAX simpan model pakaian: ' . $e->getMessage());
-        http_response_code(400);
-
-        echo json_encode([
-            'success' => false,
-            'message' => $e->getMessage()
-        ], JSON_UNESCAPED_UNICODE);
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
-}
 
     /**
      * Menampilkan halaman daftar model pakaian
@@ -205,10 +285,7 @@ public function storeAjax(): void
     }
 
     /**
-     * Memperbarui data model pakaian (POST)
-     */
-    /**
-     * Menampilkan halaman khusus update (GET) atau memproses penyimpanan update (POST)
+     * Menampilkan halaman update (GET) atau memproses penyimpanan update (POST)
      */
     public function update(): void
     {
@@ -331,7 +408,7 @@ public function storeAjax(): void
     }
 
     /**
-     * Menyusun baris rincian ukuran (size_label, nama_bagian, ukuran_cm, is_custom) dari input form
+     * Menyusun baris rincian ukuran dari input form (array) atau JSON.
      */
     private function parseDetailUkuran(array $post): array
     {
@@ -341,33 +418,16 @@ public function storeAjax(): void
             $cmList     = $post['detail_ukuran_cm'] ?? [];
             $customList = $post['detail_is_custom'] ?? [];
 
-            $result = [];
+            $rows = [];
             foreach ($bagianList as $i => $rawBagian) {
-                $namaBagian = trim((string) $rawBagian);
-                if ($namaBagian === '') {
-                    continue;
-                }
-
-                $sizeLabel = trim((string) ($sizeList[$i] ?? 'All Size'));
-                if ($sizeLabel === '') {
-                    $sizeLabel = 'All Size';
-                }
-
-                $rawCm    = $cmList[$i] ?? 0;
-                $ukuranCm = is_numeric($rawCm) ? round((float) $rawCm, 2) : 0.00;
-
-                $rawCustom = $customList[$i] ?? 0;
-                $isCustom  = in_array((string) $rawCustom, ['1', 'true', 'on', 'yes'], true) ? 1 : 0;
-
-                $result[] = [
-                    'size_label'  => $sizeLabel,
-                    'nama_bagian' => $namaBagian,
-                    'ukuran_cm'   => $ukuranCm,
-                    'is_custom'   => $isCustom,
+                $rows[] = [
+                    'size_label'  => $sizeList[$i] ?? 'All Size',
+                    'nama_bagian' => $rawBagian,
+                    'ukuran_cm'   => $cmList[$i] ?? 0,
+                    'is_custom'   => $customList[$i] ?? 0,
                 ];
             }
-
-            return $result;
+            return $this->normalizeDetailRows($rows);
         }
 
         $rawDetails = $post['detail_ukuran'] ?? null;
@@ -379,39 +439,43 @@ public function storeAjax(): void
         }
 
         if (is_array($rawDetails) && !empty($rawDetails)) {
-            $result = [];
-            foreach ($rawDetails as $row) {
-                if (!is_array($row)) {
-                    continue;
-                }
-                $namaBagian = trim((string) ($row['nama_bagian'] ?? ''));
-                if ($namaBagian === '') {
-                    continue;
-                }
-
-                $sizeLabel = trim((string) ($row['size_label'] ?? 'All Size'));
-                if ($sizeLabel === '') {
-                    $sizeLabel = 'All Size';
-                }
-
-                $rawCm    = $row['ukuran_cm'] ?? 0;
-                $ukuranCm = is_numeric($rawCm) ? round((float) $rawCm, 2) : 0.00;
-
-                $rawCustom = $row['is_custom'] ?? 0;
-                $isCustom  = in_array((string) $rawCustom, ['1', 'true', 'on', 'yes'], true) ? 1 : 0;
-
-                $result[] = [
-                    'size_label'  => $sizeLabel,
-                    'nama_bagian' => $namaBagian,
-                    'ukuran_cm'   => $ukuranCm,
-                    'is_custom'   => $isCustom,
-                ];
-            }
-
-            return $result;
+            return $this->normalizeDetailRows($rawDetails);
         }
 
         return [];
+    }
+
+    private function normalizeDetailRows(array $rawRows): array
+    {
+        $result = [];
+        foreach ($rawRows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $namaBagian = trim((string) ($row['nama_bagian'] ?? ''));
+            if ($namaBagian === '') {
+                continue;
+            }
+
+            $sizeLabel = trim((string) ($row['size_label'] ?? 'All Size'));
+            if ($sizeLabel === '') {
+                $sizeLabel = 'All Size';
+            }
+
+            $rawCm    = $row['ukuran_cm'] ?? 0;
+            $ukuranCm = is_numeric($rawCm) ? round((float) $rawCm, 2) : 0.00;
+
+            $rawCustom = $row['is_custom'] ?? 0;
+            $isCustom  = in_array((string) $rawCustom, ['1', 'true', 'on', 'yes'], true) ? 1 : 0;
+
+            $result[] = [
+                'size_label'  => $sizeLabel,
+                'nama_bagian' => $namaBagian,
+                'ukuran_cm'   => $ukuranCm,
+                'is_custom'   => $isCustom,
+            ];
+        }
+        return $result;
     }
 
     private function normalizeKategori($rawKategori): string
@@ -444,12 +508,23 @@ public function storeAjax(): void
     private function handleUpload(array $file): array
     {
         if ($file['error'] !== UPLOAD_ERR_OK) {
-            return ['success' => false, 'error' => 'Terjadi kesalahan saat mengunggah foto sampel.'];
+            $pesan = match ($file['error']) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Ukuran foto melebihi batas server (upload_max_filesize = ' . ini_get('upload_max_filesize') . ').',
+                UPLOAD_ERR_PARTIAL                        => 'Foto hanya terunggah sebagian. Coba lagi.',
+                UPLOAD_ERR_NO_TMP_DIR                     => 'Folder temporary upload server tidak ditemukan.',
+                UPLOAD_ERR_CANT_WRITE                     => 'Server gagal menulis foto ke disk.',
+                default                                   => 'Terjadi kesalahan saat mengunggah foto sampel.',
+            };
+            return ['success' => false, 'error' => $pesan];
         }
 
         $maxSize = 3 * 1024 * 1024; // 3 MB
         if ($file['size'] > $maxSize) {
             return ['success' => false, 'error' => 'Ukuran foto sampel maksimal 3 MB.'];
+        }
+
+        if (!class_exists('finfo')) {
+            return ['success' => false, 'error' => 'Ekstensi PHP fileinfo belum aktif. Aktifkan extension=fileinfo di php.ini.'];
         }
 
         $finfo    = new finfo(FILEINFO_MIME_TYPE);
@@ -463,6 +538,10 @@ public function storeAjax(): void
 
         if (!isset($allowedMimes[$mimeType])) {
             return ['success' => false, 'error' => 'Format foto harus JPG, PNG, atau WEBP.'];
+        }
+
+        if (!is_dir($this->uploadDir) || !is_writable($this->uploadDir)) {
+            return ['success' => false, 'error' => 'Folder upload tidak ada atau tidak bisa ditulis: public/uploads/model_pakaian.'];
         }
 
         $extension  = $allowedMimes[$mimeType];

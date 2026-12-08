@@ -5,17 +5,22 @@ class PemesananModel
 {
     private PDO $db;
 
-    private const ALLOWED_STATUS   = ['Pending', 'Sedang Diproses', 'Sedang Dijahit', 'Selesai', 'Dibatalkan'];
-    private const ALLOWED_KATEGORI = ['atasan', 'bawahan', 'terusan'];
+    private const ALLOWED_STATUS            = ['Pending', 'Sedang Diproses', 'Sedang Dijahit', 'Selesai', 'Dibatalkan'];
+    private const ALLOWED_METODE_PEMBAYARAN = ['qris', 'transfer', 'cash'];   // = ENUM kolom metode_pembayaran
+    private const ALLOWED_TIPE_PEMBAYARAN   = ['DP', 'Pelunasan'];            // = ENUM kolom tipe_pembayaran
 
     public function __construct(PDO $db)
     {
         $this->db = $db;
     }
 
+    // =====================================================
+    // CEK STATUS (PUBLIK)
+    // =====================================================
+
     /**
      * Cari pesanan pelanggan berdasarkan kode_pemesanan (wajib)
-     * dan opsional pencocokan no_telepon member agar lebih aman
+     * dan opsional pencocokan no_telepon member agar lebih aman.
      */
     public function cariStatusPelanggan(string $kodePemesanan, string $noTelepon = ''): ?array
     {
@@ -26,20 +31,21 @@ class PemesananModel
             return null;
         }
 
-        $sql = "SELECT p.id,
-                       p.kode_pemesanan,
-                       p.tanggal_pesan,
-                       p.tanggal_deadline,
-                       p.total_jumlah_item,
-                       p.total_harga_keseluruhan,
-                       p.jenis_pembayaran,
-                       p.status_pemesanan,
-                       m.nama_lengkap AS nama_member,
-                       m.nama_pic,
-                       m.no_telepon
-                FROM pemesanan p
-                INNER JOIN member m ON p.id_member = m.id
-                WHERE UPPER(p.kode_pemesanan) = :kode";
+       
+$sql = "SELECT p.id,
+               p.kode_pemesanan,
+               p.tanggal_pesan,
+               p.tanggal_deadline,
+               p.total_jumlah_item,
+               p.total_harga_keseluruhan,
+               p.status_pemesanan,
+               m.nama_lengkap AS nama_member,
+               m.nama_pic,
+               m.no_telepon
+        FROM pemesanan p
+        INNER JOIN member m ON p.id_member = m.id
+        WHERE UPPER(p.kode_pemesanan) = :kode";
+
 
         $params = [':kode' => $kodeClean];
 
@@ -77,8 +83,12 @@ class PemesananModel
         return $pesanan;
     }
 
+    // =====================================================
+    // BACA DATA
+    // =====================================================
+
     /**
-     * Ambil 1 data pemesanan lengkap dengan info member
+     * Ambil 1 data pemesanan lengkap dengan info member.
      */
     public function getById(int $id): ?array
     {
@@ -100,7 +110,26 @@ class PemesananModel
     }
 
     /**
-     * Ambil daftar detail_pemesanan beserta nama & foto model pakaian
+     * Daftar pemesanan beserta total yang sudah dibayar.
+     */
+    public function getAll(): array
+    {
+        $sql = "SELECT p.*,
+                       m.nama_lengkap AS nama_member,
+                       m.nama_pic,
+                       m.no_telepon,
+                       COALESCE(SUM(pb.jumlah_bayar), 0) AS total_sudah_bayar
+                FROM pemesanan p
+                LEFT JOIN member m ON p.id_member = m.id
+                LEFT JOIN pembayaran pb ON p.id = pb.id_pemesanan
+                GROUP BY p.id
+                ORDER BY p.id DESC";
+        $stmt = $this->db->query($sql);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Detail item pemesanan beserta nama & foto model pakaian.
      */
     public function getDetailsByPemesananId(int $idPemesanan): array
     {
@@ -120,7 +149,7 @@ class PemesananModel
     }
 
     /**
-     * Ambil riwayat pembayaran (DP / Pelunasan) per pemesanan
+     * Riwayat pembayaran (DP / Pelunasan) per pemesanan.
      */
     public function getPembayaranByPemesananId(int $idPemesanan): array
     {
@@ -131,69 +160,6 @@ class PemesananModel
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':id_pemesanan' => $idPemesanan]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Catat pembayaran baru (DP atau Pelunasan)
-     */
-    public function tambahPembayaran(int $idPemesanan, array $data): bool
-    {
-        $pemesanan = $this->getById($idPemesanan);
-        if (!$pemesanan) {
-            throw new Exception('Data pemesanan tidak ditemukan.');
-        }
-
-        $jumlahBayar = (float) ($data['jumlah_bayar'] ?? 0);
-        if ($jumlahBayar <= 0) {
-            throw new Exception('Jumlah bayar harus lebih dari 0.');
-        }
-
-        $sql = "INSERT INTO pembayaran (
-                    id_pemesanan,
-                    tanggal_pembayaran,
-                    jumlah_bayar,
-                    jenis_pembayaran,
-                    tipe_pembayaran,
-                    bukti_pembayaran,
-                    keterangan
-                ) VALUES (
-                    :id_pemesanan,
-                    :tanggal_pembayaran,
-                    :jumlah_bayar,
-                    :jenis_pembayaran,
-                    :tipe_pembayaran,
-                    :bukti_pembayaran,
-                    :keterangan
-                )";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
-            ':id_pemesanan'       => $idPemesanan,
-            ':tanggal_pembayaran' => $data['tanggal_pembayaran'] ?: date('Y-m-d'),
-            ':jumlah_bayar'       => $jumlahBayar,
-            ':jenis_pembayaran'   => trim((string) ($data['jenis_pembayaran'] ?? '')),
-            ':tipe_pembayaran'    => $data['tipe_pembayaran'] ?? 'Pelunasan',
-            ':bukti_pembayaran'  => $data['bukti_pembayaran'] ?? null,
-            ':keterangan'         => !empty($data['keterangan']) ? trim((string) $data['keterangan']) : null,
-        ]);
-    }
-
-    /**
-     * Update status pemesanan
-     */
-    public function updateStatus(int $idPemesanan, string $status): bool
-    {
-        if (!in_array($status, self::ALLOWED_STATUS, true)) {
-            throw new Exception('Status pemesanan tidak valid.');
-        }
-
-        $sql = "UPDATE pemesanan
-                SET status_pemesanan = :status
-                WHERE id = :id";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
-            ':status' => $status,
-            ':id'     => $idPemesanan,
-        ]);
     }
 
     public function getMembers(): array
@@ -237,24 +203,31 @@ class PemesananModel
     }
 
     /**
-     * Placeholder rincian ukuran per model (disesuaikan setelah struktur tabel rincian ukuran dipastikan)
+     * TODO: rincian ukuran per model (size_label, nama_bagian, ukuran_cm, is_custom).
+     *
+     * Masih placeholder karena nama tabel rincian ukuran belum diketahui.
+     * Selama ini mengembalikan [], Slide 3 TIDAK akan menampilkan kolom
+     * "Jumlah per Ukuran" untuk model lama. Isi dengan query ke tabel rincian
+     * ukuran Anda, hasilnya dikelompokkan per id model:
+     *   [ id_model => [ ['size_label'=>'M','nama_bagian'=>'Lingkar Dada','ukuran_cm'=>96,'is_custom'=>0], ... ] ]
      */
     private function getDetailUkuranGrouped(array $modelIds): array
     {
         return [];
     }
 
+    // =====================================================
+    // KODE PEMESANAN
+    // =====================================================
+
     /**
      * Generate kode pemesanan acak dan unik, contoh: ORD-20261123-7K9M2X
      */
     public function generateKodePemesanan(string $prefix = 'ORD', int $randomLength = 6): string
     {
-        $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $chars    = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         $maxIndex = strlen($chars) - 1;
         $datePart = date('Ymd');
-
-        $checkSql = "SELECT COUNT(*) FROM pemesanan WHERE kode_pemesanan = :kode LIMIT 1";
-        $checkStmt = $this->db->prepare($checkSql);
 
         for ($attempt = 0; $attempt < 20; $attempt++) {
             $randomPart = '';
@@ -264,8 +237,7 @@ class PemesananModel
 
             $kode = sprintf('%s-%s-%s', $prefix, $datePart, $randomPart);
 
-            $checkStmt->execute([':kode' => $kode]);
-            if ((int) $checkStmt->fetchColumn() === 0) {
+            if (!$this->isKodeExists($kode)) {
                 return $kode;
             }
         }
@@ -275,27 +247,104 @@ class PemesananModel
 
     public function isKodeExists(string $kode): bool
     {
-        $sql = "SELECT COUNT(*) FROM pemesanan WHERE kode_pemesanan = :kode LIMIT 1";
-        $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM pemesanan WHERE kode_pemesanan = :kode");
         $stmt->execute([':kode' => trim($kode)]);
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    public function getAll(): array
+    // =====================================================
+    // PEMBAYARAN
+    // =====================================================
+
+    /**
+     * Catat pembayaran baru (DP atau Pelunasan).
+     */
+    public function tambahPembayaran(int $idPemesanan, array $data): bool
     {
-        $sql = "SELECT p.*,
-                       m.nama_lengkap AS nama_member,
-                       m.nama_pic,
-                       m.no_telepon,
-                       COALESCE(SUM(pb.jumlah_bayar), 0) AS total_sudah_bayar
-                FROM pemesanan p
-                LEFT JOIN member m ON p.id_member = m.id
-                LEFT JOIN pembayaran pb ON p.id = pb.id_pemesanan
-                GROUP BY p.id
-                ORDER BY p.id DESC";
-        $stmt = $this->db->query($sql);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!$this->getById($idPemesanan)) {
+            throw new Exception('Data pemesanan tidak ditemukan.');
+        }
+
+        return $this->insertPembayaran($idPemesanan, $data);
     }
+
+    /**
+     * Insert 1 baris ke tabel pembayaran (dipakai tambahPembayaran & createWithDetails).
+     */
+    private function insertPembayaran(int $idPemesanan, array $data): bool
+    {
+        $jumlahBayar = (float) ($data['jumlah_bayar'] ?? 0);
+        if ($jumlahBayar <= 0) {
+            throw new Exception('Jumlah bayar harus lebih dari 0.');
+        }
+
+        $metode = strtolower(trim((string) ($data['metode_pembayaran'] ?? '')));
+        if (!in_array($metode, self::ALLOWED_METODE_PEMBAYARAN, true)) {
+            throw new Exception('Metode pembayaran tidak valid. Pilih QRIS, Transfer, atau Cash.');
+        }
+
+        $tipe = (string) ($data['tipe_pembayaran'] ?? 'Pelunasan');
+        if (!in_array($tipe, self::ALLOWED_TIPE_PEMBAYARAN, true)) {
+            throw new Exception('Tipe pembayaran tidak valid. Pilih DP atau Pelunasan.');
+        }
+
+        $tanggal = trim((string) ($data['tanggal_pembayaran'] ?? ''));
+        if ($tanggal === '') {
+            $tanggal = date('Y-m-d');
+        }
+
+        $keterangan = trim((string) ($data['keterangan'] ?? ''));
+
+        $sql = "INSERT INTO pembayaran (
+                    id_pemesanan,
+                    tanggal_pembayaran,
+                    jumlah_bayar,
+                    metode_pembayaran,
+                    tipe_pembayaran,
+                    bukti_pembayaran,
+                    keterangan
+                ) VALUES (
+                    :id_pemesanan,
+                    :tanggal_pembayaran,
+                    :jumlah_bayar,
+                    :metode_pembayaran,
+                    :tipe_pembayaran,
+                    :bukti_pembayaran,
+                    :keterangan
+                )";
+
+        return $this->db->prepare($sql)->execute([
+            ':id_pemesanan'       => $idPemesanan,
+            ':tanggal_pembayaran' => $tanggal,
+            ':jumlah_bayar'       => $jumlahBayar,
+            ':metode_pembayaran'  => $metode,
+            ':tipe_pembayaran'    => $tipe,
+            ':bukti_pembayaran'   => $data['bukti_pembayaran'] ?? null,
+            ':keterangan'         => $keterangan !== '' ? $keterangan : null,
+        ]);
+    }
+
+    // =====================================================
+    // STATUS
+    // =====================================================
+
+    public function updateStatus(int $idPemesanan, string $status): bool
+    {
+        if (!in_array($status, self::ALLOWED_STATUS, true)) {
+            throw new Exception('Status pemesanan tidak valid.');
+        }
+
+        $stmt = $this->db->prepare("UPDATE pemesanan SET status_pemesanan = :status WHERE id = :id");
+
+        return $stmt->execute([
+            ':status' => $status,
+            ':id'     => $idPemesanan,
+        ]);
+    }
+
+    // =====================================================
+    // MEMBER
+    // =====================================================
 
     public function createMember(array $data): int
     {
@@ -317,227 +366,178 @@ class PemesananModel
         return (int) $this->db->lastInsertId();
     }
 
-    public function createModelPakaian(array $data): int
-    {
-        $namaModel = trim((string) ($data['nama_model'] ?? ''));
-        if ($namaModel === '') {
-            throw new Exception('Nama model pakaian baru wajib diisi.');
+    // =====================================================
+    // SIMPAN PEMESANAN + DETAIL + PEMBAYARAN AWAL (1 TRANSAKSI)
+    // =====================================================
+
+    /**
+     * Model pakaian baru TIDAK dibuat di sini lagi. Model baru disimpan lebih dulu
+     * lewat ModelPakaianController::storeAjax() (beserta rincian ukurannya),
+     * lalu id-nya dikirim sebagai id_model_pakaian pada item.
+     */
+    
+public function createWithDetails(
+    array $header,
+    array $items,
+    ?array $pembayaran = null,
+    ?array $newMember = null
+): int {
+    $this->db->beginTransaction();
+
+    try {
+        // ---------- Member ----------
+        $idMember = (int) ($header['id_member'] ?? 0);
+
+        if ($idMember <= 0 && $newMember !== null) {
+            $idMember = $this->createMember($newMember);
         }
 
-        $kategori = strtolower(trim((string) ($data['kategori'] ?? 'atasan')));
-        if (!in_array($kategori, self::ALLOWED_KATEGORI, true)) {
-            $kategori = 'atasan';
+        if ($idMember <= 0) {
+            throw new Exception('Silakan pilih data member terlebih dahulu.');
         }
 
-        $ukuranDasar = trim((string) ($data['ukuran_dasar'] ?? ''));
-        $sql = "INSERT INTO model_pakaian (
-                    id_member,
-                    kategori,
-                    nama_model,
-                    ukuran_dasar,
-                    catatan,
-                    foto_sampel,
-                    harga_dasar
-                ) VALUES (
-                    :id_member,
-                    :kategori,
-                    :nama_model,
-                    :ukuran_dasar,
-                    :catatan,
-                    :foto_sampel,
-                    :harga_dasar
-                )";
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            ':id_member'    => !empty($data['id_member']) ? (int) $data['id_member'] : null,
-            ':kategori'     => $kategori,
-            ':nama_model'   => $namaModel,
-            ':ukuran_dasar' => $ukuranDasar !== '' ? $ukuranDasar : null,
-            ':catatan'      => !empty($data['catatan']) ? trim((string) $data['catatan']) : null,
-            ':foto_sampel'  => $data['foto_sampel'] ?? null,
-            ':harga_dasar'  => max(0.0, (float) ($data['harga_dasar'] ?? 0)),
+        // ---------- Item ----------
+        if (empty($items)) {
+            throw new Exception('Minimal harus ada 1 item detail pemesanan.');
+        }
+
+        $totalJumlahItem       = 0;
+        $totalHargaKeseluruhan = 0.0;
+        $cleanItems            = [];
+
+        foreach ($items as $item) {
+            $idModel = (int) ($item['id_model_pakaian'] ?? 0);
+            $jumlah  = (int) ($item['jumlah'] ?? 0);
+            $harga   = (float) ($item['harga_satuan'] ?? 0);
+            $ukuran  = trim((string) ($item['ukuran'] ?? ''));
+            $catatan = trim((string) ($item['catatan_item'] ?? ''));
+
+            if ($idModel <= 0 || $jumlah <= 0) {
+                continue;
+            }
+
+            $subtotal = $jumlah * $harga;
+
+            $totalJumlahItem       += $jumlah;
+            $totalHargaKeseluruhan += $subtotal;
+
+            $cleanItems[] = [
+                'id_model_pakaian' => $idModel,
+                'jumlah'           => $jumlah,
+                'ukuran'            => $ukuran !== '' ? $ukuran : 'All Size',
+                'harga_satuan'     => $harga,
+                'subtotal_harga'   => $subtotal,
+                'catatan_item'     => $catatan !== '' ? $catatan : null,
+            ];
+        }
+
+        if (empty($cleanItems)) {
+            throw new Exception('Data item pemesanan tidak valid.');
+        }
+
+        // ---------- Status ----------
+        $statusPemesanan = (string) ($header['status_pemesanan'] ?? 'Pending');
+
+        if (!in_array($statusPemesanan, self::ALLOWED_STATUS, true)) {
+            $statusPemesanan = 'Pending';
+        }
+
+        // ---------- Header pemesanan ----------
+        // Metode pembayaran tidak disimpan di tabel pemesanan.
+        $sqlPemesanan = "INSERT INTO pemesanan (
+                            id_member,
+                            kode_pemesanan,
+                            tanggal_pesan,
+                            tanggal_deadline,
+                            total_jumlah_item,
+                            total_harga_keseluruhan,
+                            status_pemesanan
+                        ) VALUES (
+                            :id_member,
+                            :kode_pemesanan,
+                            :tanggal_pesan,
+                            :tanggal_deadline,
+                            :total_jumlah_item,
+                            :total_harga_keseluruhan,
+                            :status_pemesanan
+                        )";
+
+        $this->db->prepare($sqlPemesanan)->execute([
+            ':id_member'               => $idMember,
+            ':kode_pemesanan'          => trim((string) ($header['kode_pemesanan'] ?? '')),
+            ':tanggal_pesan'           => $header['tanggal_pesan'] ?? date('Y-m-d'),
+            ':tanggal_deadline'        => $header['tanggal_deadline'] ?? date('Y-m-d'),
+            ':total_jumlah_item'       => $totalJumlahItem,
+            ':total_harga_keseluruhan' => $totalHargaKeseluruhan,
+            ':status_pemesanan'        => $statusPemesanan,
         ]);
 
-        return (int) $this->db->lastInsertId();
-    }
+        $idPemesanan = (int) $this->db->lastInsertId();
 
-    public function createWithDetails(
-        array $header,
-        array $items,
-        ?array $pembayaran = null,
-        ?array $newMember = null,
-        ?array $newModel = null
-    ): int {
-        $this->db->beginTransaction();
+        // ---------- Detail pemesanan ----------
+        $sqlDetail = "INSERT INTO detail_pemesanan (
+                          id_pemesanan,
+                          id_model_pakaian,
+                          jumlah,
+                          ukuran,
+                          harga_satuan,
+                          subtotal_harga,
+                          catatan_item
+                      ) VALUES (
+                          :id_pemesanan,
+                          :id_model_pakaian,
+                          :jumlah,
+                          :ukuran,
+                          :harga_satuan,
+                          :subtotal_harga,
+                          :catatan_item
+                      )";
 
-        try {
-            $idMember = (int) ($header['id_member'] ?? 0);
-            if ($idMember <= 0 && $newMember !== null) {
-                $idMember = $this->createMember($newMember);
-            }
-            if ($idMember <= 0) {
-                throw new Exception('Silakan pilih data member terlebih dahulu.');
-            }
+        $stmtDetail = $this->db->prepare($sqlDetail);
 
-            $idModelBaru = 0;
-            $hasExistingItemModel = false;
-            foreach ($items as $itemCheck) {
-                if ((int) ($itemCheck['id_model_pakaian'] ?? 0) > 0) {
-                    $hasExistingItemModel = true;
-                    break;
-                }
-            }
-
-            if ($newModel !== null && !$hasExistingItemModel) {
-                $newModel['id_member'] = (int) ($newModel['id_member'] ?? 0) ?: $idMember;
-                $idModelBaru = $this->createModelPakaian($newModel);
-            }
-
-            if (empty($items)) {
-                throw new Exception('Minimal harus ada 1 item detail pemesanan.');
-            }
-
-            $totalJumlahItem = 0;
-            $totalHargaKeseluruhan = 0.0;
-            $cleanItems = [];
-
-            foreach ($items as $item) {
-                $idModel = (int) ($item['id_model_pakaian'] ?? 0);
-                if ($idModel <= 0 && $idModelBaru > 0) {
-                    $idModel = $idModelBaru;
-                }
-
-                $jumlah  = (int) ($item['jumlah'] ?? 0);
-                $ukuran  = trim((string) ($item['ukuran'] ?? ''));
-                $harga   = (float) ($item['harga_satuan'] ?? 0);
-                $catatan = trim((string) ($item['catatan_item'] ?? ''));
-
-                if ($idModel <= 0 || $jumlah <= 0) {
-                    continue;
-                }
-
-                $subtotal = $jumlah * $harga;
-                $totalJumlahItem += $jumlah;
-                $totalHargaKeseluruhan += $subtotal;
-
-                $cleanItems[] = [
-                    'id_model_pakaian' => $idModel,
-                    'jumlah'           => $jumlah,
-                    'ukuran'           => $ukuran !== '' ? $ukuran : 'All Size',
-                    'harga_satuan'     => $harga,
-                    'subtotal_harga'   => $subtotal,
-                    'catatan_item'     => $catatan !== '' ? $catatan : null,
-                ];
-            }
-
-            if (empty($cleanItems)) {
-                throw new Exception('Data item pemesanan tidak valid.');
-            }
-
-            $statusPemesanan = (string) ($header['status_pemesanan'] ?? 'Pending');
-            if (!in_array($statusPemesanan, self::ALLOWED_STATUS, true)) {
-                $statusPemesanan = 'Pending';
-            }
-
-            $sqlPemesanan = "INSERT INTO pemesanan (
-                                id_member,
-                                kode_pemesanan,
-                                tanggal_pesan,
-                                tanggal_deadline,
-                                total_jumlah_item,
-                                total_harga_keseluruhan,
-                                jenis_pembayaran,
-                                status_pemesanan
-                            ) VALUES (
-                                :id_member,
-                                :kode_pemesanan,
-                                :tanggal_pesan,
-                                :tanggal_deadline,
-                                :total_jumlah_item,
-                                :total_harga_keseluruhan,
-                                :jenis_pembayaran,
-                                :status_pemesanan
-                            )";
-            $stmtPemesanan = $this->db->prepare($sqlPemesanan);
-            $stmtPemesanan->execute([
-                ':id_member'               => $idMember,
-                ':kode_pemesanan'          => trim((string) $header['kode_pemesanan']),
-                ':tanggal_pesan'           => $header['tanggal_pesan'],
-                ':tanggal_deadline'        => $header['tanggal_deadline'],
-                ':total_jumlah_item'       => $totalJumlahItem,
-                ':total_harga_keseluruhan' => $totalHargaKeseluruhan,
-                ':jenis_pembayaran'        => trim((string) $header['jenis_pembayaran']),
-                ':status_pemesanan'        => $statusPemesanan,
+        foreach ($cleanItems as $row) {
+            $stmtDetail->execute([
+                ':id_pemesanan'     => $idPemesanan,
+                ':id_model_pakaian' => $row['id_model_pakaian'],
+                ':jumlah'            => $row['jumlah'],
+                ':ukuran'            => $row['ukuran'],
+                ':harga_satuan'      => $row['harga_satuan'],
+                ':subtotal_harga'    => $row['subtotal_harga'],
+                ':catatan_item'      => $row['catatan_item'],
             ]);
-
-            $idPemesanan = (int) $this->db->lastInsertId();
-
-            $sqlDetail = "INSERT INTO detail_pemesanan (
-                              id_pemesanan,
-                              id_model_pakaian,
-                              jumlah,
-                              ukuran,
-                              harga_satuan,
-                              subtotal_harga,
-                              catatan_item
-                          ) VALUES (
-                              :id_pemesanan,
-                              :id_model_pakaian,
-                              :jumlah,
-                              :ukuran,
-                              :harga_satuan,
-                              :subtotal_harga,
-                              :catatan_item
-                          )";
-            $stmtDetail = $this->db->prepare($sqlDetail);
-
-            foreach ($cleanItems as $row) {
-                $stmtDetail->execute([
-                    ':id_pemesanan'     => $idPemesanan,
-                    ':id_model_pakaian' => $row['id_model_pakaian'],
-                    ':jumlah'           => $row['jumlah'],
-                    ':ukuran'           => $row['ukuran'],
-                    ':harga_satuan'     => $row['harga_satuan'],
-                    ':subtotal_harga'   => $row['subtotal_harga'],
-                    ':catatan_item'     => $row['catatan_item'],
-                ]);
-            }
-
-            if ($pembayaran !== null && (float) ($pembayaran['jumlah_bayar'] ?? 0) > 0) {
-                $sqlBayar = "INSERT INTO pembayaran (
-                                 id_pemesanan,
-                                 tanggal_pembayaran,
-                                 jumlah_bayar,
-                                 jenis_pembayaran,
-                                 tipe_pembayaran,
-                                 bukti_pembayaran,
-                                 keterangan
-                             ) VALUES (
-                                 :id_pemesanan,
-                                 :tanggal_pembayaran,
-                                 :jumlah_bayar,
-                                 :jenis_pembayaran,
-                                 :tipe_pembayaran,
-                                 :bukti_pembayaran,
-                                 :keterangan
-                             )";
-                $stmtBayar = $this->db->prepare($sqlBayar);
-                $stmtBayar->execute([
-                    ':id_pemesanan'       => $idPemesanan,
-                    ':tanggal_pembayaran' => $pembayaran['tanggal_pembayaran'] ?: date('Y-m-d'),
-                    ':jumlah_bayar'       => (float) $pembayaran['jumlah_bayar'],
-                    ':jenis_pembayaran'   => trim((string) ($pembayaran['jenis_pembayaran'] ?: $header['jenis_pembayaran'])),
-                    ':tipe_pembayaran'    => $pembayaran['tipe_pembayaran'] ?? 'DP',
-                    ':bukti_pembayaran'  => $pembayaran['bukti_pembayaran'] ?? null,
-                    ':keterangan'         => !empty($pembayaran['keterangan']) ? trim((string) $pembayaran['keterangan']) : null,
-                ]);
-            }
-
-            $this->db->commit();
-            return $idPemesanan;
-        } catch (Throwable $e) {
-            $this->db->rollBack();
-            throw $e;
         }
+
+        // ---------- Pembayaran awal (opsional) ----------
+        if (
+            $pembayaran !== null &&
+            (float) ($pembayaran['jumlah_bayar'] ?? 0) > 0
+        ) {
+            if (
+                (float) $pembayaran['jumlah_bayar'] >
+                $totalHargaKeseluruhan + 0.001
+            ) {
+                throw new Exception('Jumlah bayar melebihi total harga pesanan.');
+            }
+
+            // Metode pembayaran wajib ada jika ada transaksi pembayaran.
+            if (empty($pembayaran['metode_pembayaran'])) {
+                throw new Exception('Metode pembayaran wajib dipilih.');
+            }
+
+            $this->insertPembayaran($idPemesanan, $pembayaran);
+        }
+
+        $this->db->commit();
+
+        return $idPemesanan;
+
+    } catch (Throwable $e) {
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
     }
+}
+
 }

@@ -1,100 +1,100 @@
 <!-- ========================================================= -->
- <!-- SLIDE 3: RINCIAN UKURAN & JUMLAH ITEM                      -->
- <!-- ========================================================= -->
- <div class="card wizard-card slide-panel d-none" data-slide="3">
-     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-         <span class="fw-bold text-dark">Slide 3 — Rincian Ukuran &amp; Jumlah Item</span>
-         <span class="badge bg-light text-dark border" id="badgeModelTerpilih">Model: -</span>
-     </div>
+<!-- SLIDE 3: RINCIAN UKURAN & JUMLAH ITEM                      -->
+<!-- ========================================================= -->
+<div class="card wizard-card slide-panel d-none" data-slide="3">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-dark">Slide 3 — Rincian Ukuran &amp; Jumlah Item</span>
+        <span class="badge bg-light text-dark border" id="badgeModelTerpilih">Model: -</span>
+    </div>
 
-     <div class="card-body p-4 p-md-5">
-         <!-- Input jumlah per ukuran (muncul jika model memiliki daftar ukuran) -->
-         <div class="mb-4 d-none" id="sectionSizeQty">
-             <label class="form-label fw-semibold mb-2">Jumlah per Ukuran (pcs)</label>
-             <div class="size-qty-box">
-                 <div class="row g-2" id="gridSizeQty"></div>
-             </div>
-         </div>
+    <div class="card-body p-4 p-md-5">
+        <!-- Input jumlah per ukuran (muncul jika model memiliki daftar ukuran) -->
+        <div class="mb-4 d-none" id="sectionSizeQty">
+            <label class="form-label fw-semibold mb-2">Jumlah per Ukuran (pcs)</label>
+            <div class="size-qty-box">
+                <div class="row g-2" id="gridSizeQty"></div>
+            </div>
+        </div>
 
-         <div class="row g-3">
-             <div class="col-md-4">
-                 <label for="itemUkuran" class="form-label fw-semibold">
-                     Ringkasan Ukuran <span class="text-danger">*</span>
-                 </label>
-                 <input type="text" name="items[0][ukuran]" id="itemUkuran" class="form-control" maxlength="120"
-                     placeholder="Contoh: S: 2, M: 4 atau Custom">
-                 <input type="hidden" name="items[0][rincian_ukuran_json]" id="itemRincianJson" value="{}">
-             </div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label for="itemUkuran" class="form-label fw-semibold">
+                    Ringkasan Ukuran <span class="text-danger">*</span>
+                </label>
+                <input type="text" name="items[0][ukuran]" id="itemUkuran" class="form-control" maxlength="120"
+                    placeholder="Contoh: S: 2, M: 4 atau Custom">
+                <input type="hidden" name="items[0][rincian_ukuran_json]" id="itemRincianJson" value="{}">
+            </div>
 
-             <div class="col-md-2">
-                 <label for="itemJumlah" class="form-label fw-semibold">
-                     Jumlah (pcs) <span class="text-danger">*</span>
-                 </label>
-                 <input type="number" name="items[0][jumlah]" id="itemJumlah" class="form-control text-end fw-bold"
-                     min="1" value="1">
-             </div>
+            <div class="col-md-2">
+                <label for="itemJumlah" class="form-label fw-semibold">
+                    Jumlah (pcs) <span class="text-danger">*</span>
+                </label>
+                <input type="number" name="items[0][jumlah]" id="itemJumlah" class="form-control text-end fw-bold"
+                    min="1" value="1">
+            </div>
 
-             <div class="col-md-3">
-                 <label for="itemHargaDisplay" class="form-label fw-semibold">
-                     Harga Satuan <span class="text-danger">*</span>
-                 </label>
-                 <div class="input-group">
-                     <span class="input-group-text">Rp</span>
-                     <input type="text" id="itemHargaDisplay" class="form-control bg-light text-end fw-bold"
-                         value="0" readonly tabindex="-1">
-                 </div>
-                 <input type="hidden" name="items[0][harga_satuan]" id="itemHarga" value="0">
-             </div>
+            <div class="col-md-3">
+                <label for="itemHargaDisplay" class="form-label fw-semibold">
+                    Harga Satuan <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                    <span class="input-group-text">Rp</span>
+                    <input type="text" id="itemHargaDisplay" class="form-control bg-light text-end fw-bold" value="0"
+                        readonly tabindex="-1">
+                </div>
+                <input type="hidden" name="items[0][harga_satuan]" id="itemHarga" value="0">
+            </div>
 
-             <div class="col-md-3">
-                 <label for="itemSubtotalDisplay" class="form-label fw-semibold">Subtotal</label>
-                 <div class="input-group">
-                     <span class="input-group-text bg-light">Rp</span>
-                     <input type="text" id="itemSubtotalDisplay" class="form-control bg-light text-end fw-bold"
-                         value="0" readonly>
-                 </div>
-                 <input type="hidden" name="items[0][subtotal_harga]" id="itemSubtotal" value="0">
-             </div>
+            <div class="col-md-3">
+                <label for="itemSubtotalDisplay" class="form-label fw-semibold">Subtotal</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light">Rp</span>
+                    <input type="text" id="itemSubtotalDisplay" class="form-control bg-light text-end fw-bold" value="0"
+                        readonly>
+                </div>
+                <input type="hidden" name="items[0][subtotal_harga]" id="itemSubtotal" value="0">
+            </div>
 
-             <div class="col-12">
-                 <label for="itemCatatan" class="form-label fw-semibold">Catatan Item</label>
-                 <input type="text" name="items[0][catatan_item]" id="itemCatatan" class="form-control"
-                     placeholder="Catatan warna bahan, bordir, lengan panjang/pendek...">
-             </div>
-         </div>
+            <div class="col-12">
+                <label for="itemCatatan" class="form-label fw-semibold">Catatan Item</label>
+                <input type="text" name="items[0][catatan_item]" id="itemCatatan" class="form-control"
+                    placeholder="Catatan warna bahan, bordir, lengan panjang/pendek...">
+            </div>
+        </div>
 
-         <div class="row justify-content-end g-3 mt-4 pt-3 border-top">
-             <div class="col-md-3">
-                 <label for="totalJumlahItem" class="form-label small fw-semibold mb-1">Total Jumlah Item</label>
-                 <input type="number" name="total_jumlah_item" id="totalJumlahItem"
-                     class="form-control fw-bold bg-light text-end" value="1" readonly>
-             </div>
-             <div class="col-md-4">
-                 <label for="totalHargaKeseluruhanDisplay" class="form-label small fw-semibold mb-1">Total Harga
-                     Keseluruhan</label>
-                 <div class="input-group">
-                     <span class="input-group-text bg-light">Rp</span>
-                     <input type="text" id="totalHargaKeseluruhanDisplay" class="form-control fw-bold bg-light text-end"
-                         value="0" readonly>
-                 </div>
-                 <input type="hidden" name="total_harga_keseluruhan" id="totalHargaKeseluruhan" value="0">
-             </div>
-         </div>
-     </div>
+        <div class="row justify-content-end g-3 mt-4 pt-3 border-top">
+            <div class="col-md-3">
+                <label for="totalJumlahItem" class="form-label small fw-semibold mb-1">Total Jumlah Item</label>
+                <input type="number" name="total_jumlah_item" id="totalJumlahItem"
+                    class="form-control fw-bold bg-light text-end" value="1" readonly>
+            </div>
+            <div class="col-md-4">
+                <label for="totalHargaKeseluruhanDisplay" class="form-label small fw-semibold mb-1">Total Harga
+                    Keseluruhan</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light">Rp</span>
+                    <input type="text" id="totalHargaKeseluruhanDisplay" class="form-control fw-bold bg-light text-end"
+                        value="0" readonly>
+                </div>
+                <input type="hidden" name="total_harga_keseluruhan" id="totalHargaKeseluruhan" value="0">
+            </div>
+        </div>
+    </div>
 
-     <div class="card-footer bg-light px-4 py-3 d-flex justify-content-between gap-2">
-         <button type="button" class="btn btn-outline-secondary px-4 btn-prev-slide" data-prev="2">
-             <i class="fa-solid fa-arrow-left me-1"></i> Kembali
-         </button>
-         <button type="button" class="btn btn-custom px-4 btn-next-slide" data-next="4">
-             Lanjut ke Pesanan &amp; Bayar
-             <i class="fa-solid fa-arrow-right ms-1"></i>
-         </button>
-     </div>
- </div>
+    <div class="card-footer bg-light px-4 py-3 d-flex justify-content-between gap-2">
+        <button type="button" class="btn btn-outline-secondary px-4 btn-prev-slide" data-prev="2">
+            <i class="fa-solid fa-arrow-left me-1"></i> Kembali
+        </button>
+        <button type="button" class="btn btn-custom px-4 btn-next-slide" data-next="4">
+            Lanjut ke Pesanan &amp; Bayar
+            <i class="fa-solid fa-arrow-right ms-1"></i>
+        </button>
+    </div>
+</div>
 
 
- <script>
+<script>
 document.addEventListener('DOMContentLoaded', function() {
     // =========================================================
     // ELEMEN SLIDE 3
@@ -154,6 +154,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // =========================================================
     function ambilDataModel() {
         const idModel = selectedModelId.value;
+
         if (!idModel) return null;
 
         const barisModel = document.querySelector(
@@ -162,10 +163,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (barisModel) {
             let detail = [];
+
             try {
                 detail = JSON.parse(barisModel.dataset.detail || '[]');
             } catch (error) {
-                console.error('Gagal membaca detail ukuran model:', error);
+                console.error('Gagal membaca detail ukuran:', error);
             }
 
             return {
@@ -391,4 +393,4 @@ document.addEventListener('DOMContentLoaded', function() {
     // Inisialisasi
     isiDataModel();
 });
- </script>
+</script>

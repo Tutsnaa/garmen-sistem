@@ -1,3 +1,4 @@
+
 <?php
 // =========================================================
 // SLIDE 4: INFORMASI PESANAN & PEMBAYARAN
@@ -32,12 +33,23 @@
                         </label>
 
                         <div class="input-group">
-                            <input type="text" name="kode_pemesanan" id="kodePemesanan" class="form-control"
-                                maxlength="50" value="<?= htmlspecialchars($kodeOtomatis, ENT_QUOTES); ?>"
-                                autocomplete="off" required>
+                            <input
+                                type="text"
+                                name="kode_pemesanan"
+                                id="kodePemesanan"
+                                class="form-control"
+                                maxlength="50"
+                                value="<?= htmlspecialchars($kodeOtomatis, ENT_QUOTES); ?>"
+                                autocomplete="off"
+                                required
+                            >
 
-                            <button type="button" class="btn btn-outline-secondary" id="btnAcakKode"
-                                title="Acak Kode Baru">
+                            <button
+                                type="button"
+                                class="btn btn-outline-secondary"
+                                id="btnAcakKode"
+                                title="Acak Kode Baru"
+                            >
                                 <i class="fa-solid fa-shuffle"></i>
                             </button>
                         </div>
@@ -49,7 +61,11 @@
                             Status Pemesanan
                         </label>
 
-                        <select id="statusPemesanan" name="status_pemesanan" class="form-select">
+                        <select
+                            id="statusPemesanan"
+                            name="status_pemesanan"
+                            class="form-select"
+                        >
                             <option value="Pending" selected>Pending</option>
                             <option value="Sedang Diproses">Sedang Diproses</option>
                             <option value="Sedang Dijahit">Sedang Dijahit</option>
@@ -63,8 +79,14 @@
                             Tanggal Pesan <span class="text-danger">*</span>
                         </label>
 
-                        <input type="date" id="tanggalPesan" name="tanggal_pesan" class="form-control"
-                            value="<?= date('Y-m-d'); ?>" required>
+                        <input
+                            type="date"
+                            id="tanggalPesan"
+                            name="tanggal_pesan"
+                            class="form-control"
+                            value="<?= date('Y-m-d'); ?>"
+                            required
+                        >
                     </div>
 
                     <!-- DEADLINE -->
@@ -73,12 +95,17 @@
                             Tanggal Deadline <span class="text-danger">*</span>
                         </label>
 
-                        <input type="date" id="tanggalDeadline" name="tanggal_deadline" class="form-control" required>
+                        <input
+                            type="date"
+                            id="tanggalDeadline"
+                            name="tanggal_deadline"
+                            class="form-control"
+                            required
+                        >
                     </div>
 
                 </div>
             </div>
-
 
             <!-- PEMBAYARAN -->
             <div class="col-lg-6">
@@ -89,7 +116,6 @@
 
                 <!-- TOTAL KESELURUHAN -->
                 <div class="card border-0 mb-4" style="background-color: #f1f5f3;">
-
                     <div class="card-body p-4">
 
                         <div class="d-flex justify-content-between align-items-center">
@@ -122,44 +148,48 @@
                             Tanggal Pembayaran
                         </label>
 
-                        <input type="date" id="tanggalPembayaran" name="tanggal_pembayaran" class="form-control"
-                            value="<?= date('Y-m-d'); ?>">
+                        <input
+                            type="date"
+                            id="tanggalPembayaran"
+                            name="tanggal_pembayaran"
+                            class="form-control"
+                            value="<?= date('Y-m-d'); ?>"
+                        >
                     </div>
 
                     <!-- TIPE PEMBAYARAN -->
-<div class="col-md-6">
-    <label for="tipePembayaran" class="form-label fw-semibold">
-        Tipe Pembayaran
-    </label>
+                    <div class="col-md-6">
+                        <label for="tipePembayaran" class="form-label fw-semibold">
+                            Tipe Pembayaran
+                        </label>
 
-    <select
-        id="tipePembayaran"
-        name="tipe_pembayaran"
-        class="form-select"
-    >
-        <option value="DP" selected>DP</option>
-        <option value="Pelunasan">Pelunasan</option>
-    </select>
-</div>
+                        <select
+                            id="tipePembayaran"
+                            name="tipe_pembayaran"
+                            class="form-select"
+                        >
+                            <option value="DP" selected>DP</option>
+                            <option value="Pelunasan">Pelunasan</option>
+                        </select>
+                    </div>
 
                     <!-- METODE PEMBAYARAN -->
-<div class="col-md-6">
-    <label for="metodePembayaran" class="form-label fw-semibold">
-        Metode Pembayaran <span class="text-danger">*</span>
-    </label>
+                    <div class="col-md-6">
+                        <label for="metodePembayaran" class="form-label fw-semibold">
+                            Metode Pembayaran
+                        </label>
 
-    <select
-        name="metode_pembayaran"
-        id="metodePembayaran"
-        class="form-select"
-        required
-    >
-        <option value="">-- Pilih Metode Pembayaran --</option>
-        <option value="qris">QRIS</option>
-        <option value="transfer">Transfer</option>
-        <option value="cash">Cash / Tunai</option>
-    </select>
-</div>
+                        <select
+                            name="metode_pembayaran"
+                            id="metodePembayaran"
+                            class="form-select"
+                        >
+                            <option value="">-- Pilih Metode Pembayaran --</option>
+                            <option value="qris">QRIS</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="cash">Cash / Tunai</option>
+                        </select>
+                    </div>
 
                     <!-- JUMLAH BAYAR -->
                     <div class="col-md-6">
@@ -170,11 +200,23 @@
                         <div class="input-group">
                             <span class="input-group-text">Rp</span>
 
-                            <input type="text" id="jumlahBayarDisplay" class="form-control text-end" inputmode="numeric"
-                                value="0" autocomplete="off">
+                            <input
+                                type="text"
+                                id="jumlahBayarDisplay"
+                                class="form-control text-end"
+                                inputmode="numeric"
+                                value="0"
+                                autocomplete="off"
+                            >
                         </div>
 
-                        <input type="hidden" name="jumlah_bayar" id="jumlahBayar" value="0">
+                        <!-- Nilai sebenarnya yang dikirim ke controller -->
+                        <input
+                            type="hidden"
+                            name="jumlah_bayar"
+                            id="jumlahBayar"
+                            value="0"
+                        >
                     </div>
 
                     <!-- BUKTI PEMBAYARAN -->
@@ -183,8 +225,13 @@
                             Bukti Pembayaran
                         </label>
 
-                        <input type="file" id="buktiPembayaran" name="bukti_pembayaran" class="form-control"
-                            accept=".jpg,.jpeg,.png,.webp,.pdf">
+                        <input
+                            type="file"
+                            id="buktiPembayaran"
+                            name="bukti_pembayaran"
+                            class="form-control"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf"
+                        >
                     </div>
 
                     <!-- KETERANGAN -->
@@ -193,8 +240,13 @@
                             Keterangan Pembayaran
                         </label>
 
-                        <input type="text" id="keteranganPembayaran" name="keterangan_pembayaran" class="form-control"
-                            placeholder="Opsional...">
+                        <input
+                            type="text"
+                            id="keteranganPembayaran"
+                            name="keterangan_pembayaran"
+                            class="form-control"
+                            placeholder="Opsional..."
+                        >
                     </div>
 
                 </div>
@@ -203,11 +255,14 @@
         </div>
     </div>
 
-
     <!-- FOOTER -->
     <div class="card-footer bg-light px-4 py-3 d-flex justify-content-between gap-2">
 
-        <button type="button" class="btn btn-outline-secondary px-4 btn-prev-slide" data-prev="3">
+        <button
+            type="button"
+            class="btn btn-outline-secondary px-4 btn-prev-slide"
+            data-prev="3"
+        >
             <i class="fa-solid fa-arrow-left me-1"></i>
             Kembali
         </button>
@@ -221,22 +276,30 @@
 
 </div>
 
-
 <!-- ========================================================= -->
 <!-- JAVASCRIPT SLIDE 4                                       -->
 <!-- ========================================================= -->
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
 
     // =====================================================
-    // ELEMEN TOTAL SLIDE 3 DAN SLIDE 4
+    // ELEMEN
     // =====================================================
+
     const totalHargaSlide3 = document.getElementById('totalHargaKeseluruhan');
     const totalHargaSlide4 = document.getElementById('totalHargaSlide4');
+
+    const inputKode = document.getElementById('kodePemesanan');
+    const btnAcakKode = document.getElementById('btnAcakKode');
+
+    const jumlahBayarDisplay = document.getElementById('jumlahBayarDisplay');
+    const jumlahBayarHidden = document.getElementById('jumlahBayar');
 
     // =====================================================
     // FORMAT RUPIAH
     // =====================================================
+
     function formatRupiah(nilai) {
         return new Intl.NumberFormat('id-ID').format(
             Number(nilai) || 0
@@ -244,12 +307,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // =====================================================
-    // SINKRONISASI TOTAL KESELURUHAN
+    // SINKRONISASI TOTAL PESANAN
     // =====================================================
+
     function sinkronisasiTotal() {
 
         if (!totalHargaSlide3 || !totalHargaSlide4) {
-            console.warn('Elemen total Slide 3 atau Slide 4 tidak ditemukan.');
             return;
         }
 
@@ -258,43 +321,158 @@ document.addEventListener('DOMContentLoaded', function() {
         totalHargaSlide4.textContent = formatRupiah(total);
     }
 
-    // =====================================================
-    // SAAT HALAMAN DIMUAT
-    // =====================================================
     sinkronisasiTotal();
 
-    // =====================================================
-    // SAAT TOTAL SLIDE 3 BERUBAH
-    // =====================================================
     if (totalHargaSlide3) {
 
-        const observer = new MutationObserver(sinkronisasiTotal);
+        totalHargaSlide3.addEventListener('input', sinkronisasiTotal);
+        totalHargaSlide3.addEventListener('change', sinkronisasiTotal);
 
-        observer.observe(totalHargaSlide3, {
-            attributes: true,
-            attributeFilter: ['value']
-        });
-
-        // Perubahan properti value melalui JavaScript
-        const inputAsli = totalHargaSlide3;
-
-        setInterval(function() {
-            sinkronisasiTotal();
-        }, 300);
+        // Memantau perubahan value yang dilakukan JavaScript.
+        setInterval(sinkronisasiTotal, 300);
     }
 
-    // =====================================================
-    // SAAT MASUK SLIDE 4
-    // =====================================================
-    document.addEventListener('wizard:slide-changed', function(event) {
+    document.addEventListener('wizard:slide-changed', function (event) {
 
-        const nomorSlide = event.detail?.slide || event.detail?.nomorSlide;
+        const nomorSlide =
+            event.detail?.slide || event.detail?.nomorSlide;
 
         if (Number(nomorSlide) === 4) {
             sinkronisasiTotal();
         }
 
     });
+
+    // =====================================================
+    // SINKRONISASI JUMLAH PEMBAYARAN
+    // =====================================================
+
+    function sinkronisasiJumlahBayar() {
+
+        if (!jumlahBayarDisplay || !jumlahBayarHidden) {
+            return;
+        }
+
+        // Ambil angka saja.
+        const angka = jumlahBayarDisplay.value.replace(/\D/g, '');
+
+        // Simpan angka murni untuk dikirim ke PHP.
+        jumlahBayarHidden.value = angka || '0';
+
+        // Format tampilan dengan pemisah ribuan.
+        jumlahBayarDisplay.value = formatRupiah(angka || 0);
+    }
+
+    if (jumlahBayarDisplay && jumlahBayarHidden) {
+
+        jumlahBayarDisplay.addEventListener(
+            'input',
+            sinkronisasiJumlahBayar
+        );
+
+        jumlahBayarDisplay.addEventListener(
+            'change',
+            sinkronisasiJumlahBayar
+        );
+
+        sinkronisasiJumlahBayar();
+    }
+
+    // Pastikan nilai terakhir tersinkronisasi sebelum form dikirim.
+    const formPemesanan = jumlahBayarDisplay?.closest('form');
+
+    if (formPemesanan) {
+        formPemesanan.addEventListener('submit', function () {
+            sinkronisasiJumlahBayar();
+        });
+    }
+
+    // =====================================================
+    // ACAK KODE PEMESANAN
+    // =====================================================
+
+    async function acakKodePemesanan() {
+
+        if (!inputKode || !btnAcakKode) {
+            return;
+        }
+
+        const kodeLama = inputKode.value;
+
+        btnAcakKode.disabled = true;
+
+        const iconLama = btnAcakKode.innerHTML;
+
+        btnAcakKode.innerHTML = `
+            <span class="spinner-border spinner-border-sm"></span>
+        `;
+
+        try {
+
+            const response = await fetch(
+                'index.php?action=pemesanan_generate_kode',
+                {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.message || 'Gagal membuat kode pemesanan.'
+                );
+            }
+
+            const kodeBaru = result.data?.kode_pemesanan;
+
+            if (!kodeBaru) {
+                throw new Error(
+                    'Server tidak mengembalikan kode pemesanan.'
+                );
+            }
+
+            inputKode.value = kodeBaru;
+
+            inputKode.dispatchEvent(
+                new Event('input', { bubbles: true })
+            );
+
+            inputKode.dispatchEvent(
+                new Event('change', { bubbles: true })
+            );
+
+            inputKode.classList.add('is-valid');
+
+            setTimeout(function () {
+                inputKode.classList.remove('is-valid');
+            }, 1500);
+
+        } catch (error) {
+
+            console.error('Acak kode:', error);
+
+            alert(
+                error.message || 'Terjadi kesalahan saat mengacak kode.'
+            );
+
+            inputKode.value = kodeLama;
+
+        } finally {
+
+            btnAcakKode.disabled = false;
+
+            btnAcakKode.innerHTML = iconLama;
+
+        }
+    }
+
+    if (btnAcakKode) {
+        btnAcakKode.addEventListener('click', acakKodePemesanan);
+    }
 
 });
 </script>

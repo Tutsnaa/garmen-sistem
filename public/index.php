@@ -1,7 +1,8 @@
+
 <?php
 session_start();
 
-// 1. Import Konfigurasi Database & Controller
+// Import konfigurasi database dan controller
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/controllers/AuthController.php';
 require_once __DIR__ . '/../app/controllers/MemberController.php';
@@ -9,48 +10,52 @@ require_once __DIR__ . '/../app/controllers/PenggunaController.php';
 require_once __DIR__ . '/../app/controllers/ModelPakaianController.php';
 require_once __DIR__ . '/../app/controllers/PemesananController.php';
 
-// 2. Tangkap parameter action dari URL
+// Tangkap parameter action
 $action = $_GET['action'] ?? (isset($_SESSION['user']) ? 'dashboard' : 'login');
 
-// 3. Helper Function untuk Proteksi Halaman
-function cekLogin() {
+// Proteksi halaman
+function cekLogin(): void
+{
     if (!isset($_SESSION['user'])) {
         header('Location: index.php?action=login');
         exit;
     }
 }
 
-// Helper untuk endpoint AJAX: balasan selalu JSON
-function cekLoginAjax() {
+// Proteksi endpoint AJAX
+function cekLoginAjax(): void
+{
     if (!isset($_SESSION['user'])) {
         http_response_code(401);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'success' => false,
-            'message' => 'Sesi login berakhir. Silakan login kembali.'
+            'message' => 'Sesi login berakhir. Silakan login kembali.',
+            'data' => []
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
 }
 
-function wajibPostAjax() {
+// Wajib menggunakan POST untuk AJAX
+function wajibPostAjax(): void
+{
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         http_response_code(405);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'success' => false,
-            'message' => 'Metode request tidak diizinkan.'
+            'message' => 'Metode request tidak diizinkan.',
+            'data' => []
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
 }
 
-// 4. Switch Case Routing Utama
+// Routing utama
 switch ($action) {
 
-    // ==========================================
-    // AUTHENTICATION ROUTES
-    // ==========================================
+    // AUTHENTICATION
     case 'login':
         $auth = new AuthController($pdo);
         $auth->loginForm();
@@ -66,23 +71,19 @@ switch ($action) {
         $auth->logout();
         break;
 
-    // ==========================================
-    // DASHBOARD ROUTE
-    // ==========================================
+    // DASHBOARD
     case 'dashboard':
         cekLogin();
         require_once __DIR__ . '/../app/views/dashboard/index.php';
         break;
 
-    // ==========================================
-    // PENGGUNA ROUTES
-    // ==========================================
+    // PENGGUNA
     case 'pengguna':
         cekLogin();
         $penggunaController = new PenggunaController($pdo);
         $penggunaList = $penggunaController->index();
         $pesan = $_GET['pesan'] ?? null;
-        $tipe  = ($_GET['tipe'] ?? 'success') === 'danger' ? 'danger' : 'success';
+        $tipe = ($_GET['tipe'] ?? 'success') === 'danger' ? 'danger' : 'success';
         require_once __DIR__ . '/../app/views/pengguna/index.php';
         break;
 
@@ -107,11 +108,9 @@ switch ($action) {
             header('Location: index.php?action=pengguna&tipe=danger&pesan=' . urlencode('Permintaan edit pengguna tidak valid.'));
             exit;
         }
-
         $penggunaController = new PenggunaController($pdo);
         $result = $penggunaController->update($id, $_POST);
         $type = $result['success'] ? 'success' : 'danger';
-
         header('Location: index.php?action=pengguna&tipe=' . $type . '&pesan=' . urlencode($result['message']));
         exit;
 
@@ -120,15 +119,13 @@ switch ($action) {
         require_once __DIR__ . '/../app/views/pengguna/delete.php';
         break;
 
-    // ==========================================
-    // MEMBER ROUTES
-    // ==========================================
+    // MEMBER
     case 'member':
         cekLogin();
         $memberController = new MemberController($pdo);
         $members = $memberController->index();
         $pesan = $_GET['pesan'] ?? null;
-        $tipe  = ($_GET['tipe'] ?? 'success') === 'danger' ? 'danger' : 'success';
+        $tipe = ($_GET['tipe'] ?? 'success') === 'danger' ? 'danger' : 'success';
         require_once __DIR__ . '/../app/views/member/index.php';
         break;
 
@@ -153,10 +150,8 @@ switch ($action) {
             header('Location: index.php?action=member&tipe=danger&pesan=' . urlencode('ID member tidak valid.'));
             exit;
         }
-
         $memberController = new MemberController($pdo);
         $errorMessage = null;
-
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = $memberController->update($id, $_POST);
             if ($result['success']) {
@@ -165,13 +160,11 @@ switch ($action) {
             }
             $errorMessage = $result['message'];
         }
-
         $member = $memberController->edit($id);
         if (!$member) {
             header('Location: index.php?action=member&tipe=danger&pesan=' . urlencode('Data member tidak ditemukan.'));
             exit;
         }
-
         require_once __DIR__ . '/../app/views/member/update.php';
         break;
 
@@ -180,9 +173,7 @@ switch ($action) {
         require_once __DIR__ . '/../app/views/member/delete.php';
         break;
 
-    // ==========================================
-    // MODEL PAKAIAN ROUTES
-    // ==========================================
+    // MODEL PAKAIAN
     case 'model_pakaian':
         cekLogin();
         $modelPakaianController = new ModelPakaianController($pdo);
@@ -213,17 +204,15 @@ switch ($action) {
         $modelPakaianController->delete();
         break;
 
-    // AJAX: simpan model baru dari wizard pemesanan (Slide 2)
+    // AJAX: SIMPAN MODEL BARU DARI WIZARD
     case 'model_pakaian_store_ajax':
         cekLoginAjax();
         wajibPostAjax();
-        $modelPakaianController = new ModelPakaianController($pdo); // <- $pdo, bukan $db
+        $modelPakaianController = new ModelPakaianController($pdo);
         $modelPakaianController->storeAjax();
         break;
 
-    // ==========================================
-    // PEMESANAN ROUTES
-    // ==========================================
+    // PEMESANAN
     case 'pemesanan':
     case 'pemesanan_index':
         cekLogin();
@@ -237,39 +226,45 @@ switch ($action) {
         $pemesananController->create();
         break;
 
-    // AJAX: simpan member baru dari wizard pemesanan (Slide 1)
-    case 'pemesanan_simpan_member_baru':
-        header('Content-Type: application/json; charset=utf-8');
+    // AJAX: GENERATE KODE PEMESANAN
+    case 'pemesanan_generate_kode':
         cekLoginAjax();
         wajibPostAjax();
+        $pemesananController = new PemesananController($pdo);
+        $pemesananController->generateKodeAjax();
+        break;
 
+    // AJAX: SIMPAN MEMBER BARU DARI WIZARD
+    case 'pemesanan_simpan_member_baru':
+        cekLoginAjax();
+        wajibPostAjax();
+        header('Content-Type: application/json; charset=utf-8');
         try {
             $newMember = $_POST['new_member'] ?? [];
-
             if (!is_array($newMember) || empty($newMember)) {
                 http_response_code(422);
                 echo json_encode([
                     'success' => false,
-                    'message' => 'Data member belum diisi.'
+                    'message' => 'Data member belum diisi.',
+                    'data' => []
                 ], JSON_UNESCAPED_UNICODE);
                 exit;
             }
-
             $memberController = new MemberController($pdo);
             $result = $memberController->store($newMember);
-
             http_response_code($result['success'] ? 200 : 422);
             echo json_encode([
                 'success' => $result['success'],
                 'message' => $result['message'],
-                'data'    => ['id' => $result['id'] ?? null]
+                'data' => ['id' => $result['id'] ?? null]
             ], JSON_UNESCAPED_UNICODE);
         } catch (Throwable $e) {
             error_log('Simpan member baru: ' . $e->getMessage());
             http_response_code(500);
             echo json_encode([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat menyimpan member.'
+                'message' => 'Terjadi kesalahan saat menyimpan member.',
+                'data' => []
             ], JSON_UNESCAPED_UNICODE);
         }
         exit;
@@ -292,24 +287,26 @@ switch ($action) {
         $pemesananController->bayar();
         break;
 
+    case 'pemesanan_invoice':
+        cekLogin();
+        $pemesananController = new PemesananController($pdo);
+        $pemesananController->invoice();
+        break;
+
     case 'pemesanan_update_status':
         cekLogin();
         $pemesananController = new PemesananController($pdo);
         $pemesananController->updateStatus();
         break;
 
-    // ==========================================
-    // PUBLIC PELANGGAN ROUTES (TANPA LOGIN)
-    // ==========================================
+    // PUBLIC PELANGGAN
     case 'cek_status':
     case 'pemesanan_cek_status':
         $pemesananController = new PemesananController($pdo);
         $pemesananController->cekStatus();
         break;
 
-    // ==========================================
-    // DEFAULT / FALLBACK ROUTE
-    // ==========================================
+    // DEFAULT / FALLBACK
     default:
         if (!isset($_SESSION['user'])) {
             header('Location: index.php?action=login');

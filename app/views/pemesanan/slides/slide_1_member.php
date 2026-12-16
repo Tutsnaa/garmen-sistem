@@ -97,109 +97,62 @@
 
         <!-- MODE MEMBER BARU -->
         <div id="panelMemberBaru" class="d-none">
-
             <div class="alert alert-info py-2">
                 <i class="fa-solid fa-circle-info me-1"></i>
                 Lengkapi data berikut. Member akan disimpan ketika tombol Lanjut diklik.
             </div>
-
             <div class="row g-3">
-
+                <!-- KOLOM KIRI -->
                 <div class="col-md-6">
-
-                    <label class="form-label fw-semibold">
-                        Nama Lengkap <span class="text-danger">*</span>
-                    </label>
-
-                    <input type="text" id="newMemberNama" name="new_member[nama_lengkap]" class="form-control"
-                        maxlength="100" placeholder="Nama lengkap / instansi">
-
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nama Lengkap <span class="text-danger">*</span></label>
+                        <input type="text" id="newMemberNama" name="new_member[nama_lengkap]" class="form-control"
+                            maxlength="100" placeholder="Nama lengkap / instansi">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nama PIC <span class="text-danger">*</span></label>
+                        <input type="text" id="newMemberPic" name="new_member[nama_pic]" class="form-control"
+                            maxlength="100" placeholder="Nama penanggung jawab">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">No. Telepon <span class="text-danger">*</span></label>
+                        <input type="text" id="newMemberTelp" name="new_member[no_telepon]" class="form-control"
+                            maxlength="20" inputmode="numeric" pattern="[0-9]*"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="08xxxxxxxxxx">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Alamat <span class="text-danger">*</span></label>
+                        <textarea id="newMemberAlamat" name="new_member[alamat]" class="form-control" rows="2"
+                            placeholder="Alamat pengiriman / instansi"></textarea>
+                    </div>
                 </div>
-
+                <!-- KOLOM KANAN -->
                 <div class="col-md-6">
-
-                    <label class="form-label fw-semibold">
-                        Nama PIC
-                    </label>
-
-                    <input type="text" id="newMemberPic" name="new_member[nama_pic]" class="form-control"
-                        maxlength="100" placeholder="Nama penanggung jawab">
-
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" id="newMemberEmail" name="new_member[email]" class="form-control"
+                            maxlength="100" placeholder="email@contoh.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Keterangan</label>
+                        <textarea id="newMemberKeterangan" name="new_member[keterangan]" class="form-control" rows="2"
+                            placeholder="Keterangan tambahan"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Status</label>
+                        <select id="newMemberStatus" name="new_member[status]" class="form-select">
+                            <option value="Aktif" selected>Aktif</option>
+                            <option value="Nonaktif">Nonaktif</option>
+                        </select>
+                    </div>
                 </div>
-
-                <div class="col-md-6">
-
-                    <label class="form-label fw-semibold">
-                        No. Telepon <span class="text-danger">*</span>
-                    </label>
-
-                    <input type="text" id="newMemberTelp" name="new_member[no_telepon]" class="form-control"
-                        maxlength="20" placeholder="08xxxxxxxxxx">
-
-                </div>
-
-                <div class="col-md-6">
-
-                    <label class="form-label fw-semibold">
-                        Email
-                    </label>
-
-                    <input type="email" id="newMemberEmail" name="new_member[email]" class="form-control"
-                        maxlength="100" placeholder="email@contoh.com">
-
-                </div>
-
-                <div class="col-md-6">
-
-                    <label class="form-label fw-semibold">
-                        Alamat <span class="text-danger">*</span>
-                    </label>
-
-                    <textarea id="newMemberAlamat" name="new_member[alamat]" class="form-control" rows="2"
-                        placeholder="Alamat pengiriman / instansi"></textarea>
-
-                </div>
-
-                <div class="col-md-6">
-
-                    <label class="form-label fw-semibold">
-                        Keterangan
-                    </label>
-
-                    <textarea id="newMemberKeterangan" name="new_member[keterangan]" class="form-control" rows="2"
-                        placeholder="Keterangan tambahan"></textarea>
-
-                </div>
-
-                <div class="col-md-6">
-
-                    <label class="form-label fw-semibold">
-                        Status
-                    </label>
-
-                    <select id="newMemberStatus" name="new_member[status]" class="form-select">
-
-                        <option value="Aktif" selected>Aktif</option>
-                        <option value="Nonaktif">Nonaktif</option>
-
-                    </select>
-
-                </div>
-
             </div>
-
             <div id="infoMemberBaru" class="alert alert-success mt-3 mb-0 d-none">
-
                 <i class="fa-solid fa-circle-check me-1"></i>
-
                 Member berhasil disimpan:
-
                 <strong id="namaMemberBaruTersimpan"></strong>
-
             </div>
-
             <div id="pesanMemberBaru" class="alert d-none mt-3 mb-0"></div>
-
         </div>
 
     </div>
@@ -356,6 +309,27 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
 
+    document.querySelectorAll('#panelMemberBaru input, #panelMemberBaru textarea, #panelMemberBaru select')
+        .forEach((input) => {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+
+                    const fields = Array.from(
+                        document.querySelectorAll(
+                            '#panelMemberBaru input:not([type="hidden"]), #panelMemberBaru textarea, #panelMemberBaru select'
+                        )
+                    ).filter(el => !el.disabled && el.offsetParent !== null);
+
+                    const index = fields.indexOf(this);
+
+                    if (index !== -1 && index < fields.length - 1) {
+                        fields[index + 1].focus();
+                    }
+                }
+            });
+        });
+
     // ==========================================
     // SIMPAN MEMBER BARU
     // ==========================================
@@ -365,11 +339,42 @@ document.addEventListener('DOMContentLoaded', function() {
         if (sedangMenyimpan) return null;
 
         const nama = document.getElementById('newMemberNama').value.trim();
-        const telp = document.getElementById('newMemberTelp').value.trim();
+        const telp = document.getElementById('newMemberTelp').value.replace(/\D/g, '');
         const alamat = document.getElementById('newMemberAlamat').value.trim();
 
-        if (!nama || !telp || !alamat) {
-            tampilkanPesan('Nama lengkap, nomor telepon, dan alamat wajib diisi.');
+        if (!nama) {
+            tampilkanPesan('Nama lengkap wajib diisi.');
+            document.getElementById('newMemberNama').focus();
+            return null;
+        }
+
+        if (!document.getElementById('newMemberPic').value.trim()) {
+            tampilkanPesan('Nama PIC wajib diisi.');
+            document.getElementById('newMemberPic').focus();
+            return null;
+        }
+
+        if (!telp) {
+            tampilkanPesan('Nomor telepon wajib diisi.');
+            document.getElementById('newMemberTelp').focus();
+            return null;
+        }
+
+        if (!document.getElementById('newMemberEmail').value.trim()) {
+            tampilkanPesan('Email wajib diisi.');
+            document.getElementById('newMemberEmail').focus();
+            return null;
+        }
+
+        if (!alamat) {
+            tampilkanPesan('Alamat wajib diisi.');
+            document.getElementById('newMemberAlamat').focus();
+            return null;
+        }
+
+        if (!document.getElementById('newMemberStatus').value) {
+            tampilkanPesan('Status wajib dipilih.');
+            document.getElementById('newMemberStatus').focus();
             return null;
         }
 

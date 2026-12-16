@@ -1,4 +1,3 @@
-
 <?php
 // app/views/pemesanan/show.php
 
@@ -41,10 +40,11 @@ require_once __DIR__ . '/../layout/navbar.php';
 .detail-card {
     border: none;
     border-radius: .75rem;
-    box-shadow: 0 .125rem .25rem rgba(0,0,0,.075);
+    box-shadow: 0 .125rem .25rem rgba(0, 0, 0, .075);
     background: #fff;
     overflow: hidden;
 }
+
 .custom-table th {
     font-size: .78rem;
     text-transform: uppercase;
@@ -53,6 +53,7 @@ require_once __DIR__ . '/../layout/navbar.php';
     background: #eef3f1 !important;
     white-space: nowrap;
 }
+
 .custom-table td {
     font-size: .88rem;
     vertical-align: middle;
@@ -63,22 +64,21 @@ require_once __DIR__ . '/../layout/navbar.php';
 
     <!-- HEADER HALAMAN -->
     <div class="p-4 bg-white rounded-4 shadow-sm border-start border-4 mb-4"
-         style="border-color:var(--primary-color)!important;">
+        style="border-color:var(--primary-color)!important;">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <h3 class="fw-bold text-dark mb-1">
                     <i class="fa-solid fa-file-lines me-2" style="color:var(--primary-color);"></i>
                     Detail Pemesanan
                     <?php if ($kodePesanan !== ''): ?>
-                        <span class="text-muted fw-semibold"><?= htmlspecialchars($kodePesanan); ?></span>
+                    <span class="text-muted fw-semibold"><?= htmlspecialchars($kodePesanan); ?></span>
                     <?php endif; ?>
                 </h3>
                 <p class="text-muted small mb-0">
                     Informasi pesanan, rincian item jahitan, status pengerjaan, dan riwayat pembayaran.
                 </p>
             </div>
-            <a href="index.php?action=pemesanan_index"
-               class="btn btn-outline-secondary btn-sm px-3 py-2">
+            <a href="index.php?action=pemesanan_index" class="btn btn-outline-secondary btn-sm px-3 py-2">
                 <i class="fa-solid fa-arrow-left me-1"></i> Kembali ke Daftar
             </a>
         </div>
@@ -86,19 +86,19 @@ require_once __DIR__ . '/../layout/navbar.php';
 
     <!-- PESAN SUKSES / ERROR -->
     <?php if (!empty($flashSuccess)): ?>
-        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm" role="alert">
-            <i class="fa-solid fa-circle-check me-1"></i>
-            <?= htmlspecialchars($flashSuccess); ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
+    <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        <i class="fa-solid fa-circle-check me-1"></i>
+        <?= htmlspecialchars($flashSuccess); ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
     <?php endif; ?>
 
     <?php if (!empty($flashError)): ?>
-        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm" role="alert">
-            <i class="fa-solid fa-triangle-exclamation me-1"></i>
-            <?= htmlspecialchars($flashError); ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+        <?= htmlspecialchars($flashError); ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
     <?php endif; ?>
 
     <!-- INFORMASI PESANAN DAN RINGKASAN TAGIHAN -->
@@ -144,18 +144,15 @@ require_once __DIR__ . '/../layout/navbar.php';
                     </table>
 
                     <!-- UPDATE STATUS -->
-                    <form action="index.php?action=pemesanan_update_status"
-                          method="POST"
-                          class="d-flex flex-wrap gap-2 align-items-center pt-3 border-top">
+                    <form action="index.php?action=pemesanan_update_status" method="POST"
+                        class="d-flex flex-wrap gap-2 align-items-center pt-3 border-top">
                         <input type="hidden" name="id_pemesanan" value="<?= $idPemesanan; ?>">
 
-                        <select name="status_pemesanan"
-                                class="form-select form-select-sm"
-                                style="max-width:220px;">
+                        <select name="status_pemesanan" class="form-select form-select-sm" style="max-width:220px;">
                             <?php foreach (['Pending', 'Sedang Diproses', 'Sedang Dijahit', 'Selesai', 'Dibatalkan'] as $st): ?>
-                                <option value="<?= htmlspecialchars($st); ?>" <?= $status === $st ? 'selected' : ''; ?>>
-                                    <?= htmlspecialchars($st); ?>
-                                </option>
+                            <option value="<?= htmlspecialchars($st); ?>" <?= $status === $st ? 'selected' : ''; ?>>
+                                <?= htmlspecialchars($st); ?>
+                            </option>
                             <?php endforeach; ?>
                         </select>
 
@@ -211,23 +208,20 @@ require_once __DIR__ . '/../layout/navbar.php';
                         </span>
 
                         <div class="d-flex flex-wrap gap-2">
-                            <a href="index.php?action=pemesanan_invoice&id=<?= $idPemesanan; ?>"
-                               target="_blank"
-                               class="btn btn-sm btn-outline-success px-3">
+                            <a href="index.php?action=pemesanan_invoice&id=<?= $idPemesanan; ?>" target="_blank"
+                                class="btn btn-sm btn-outline-success px-3">
                                 <i class="fa-solid fa-file-invoice me-1"></i> Cetak Invoice
                             </a>
 
                             <?php if ($sisaBayar > 0): ?>
-                                <button type="button"
-                                        class="btn btn-sm btn-custom px-3"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#modalBayar">
-                                    <i class="fa-solid fa-money-bill-wave me-1"></i> Bayar Pelunasan
-                                </button>
+                            <button type="button" class="btn btn-sm btn-custom px-3" data-bs-toggle="modal"
+                                data-bs-target="#modalBayar">
+                                <i class="fa-solid fa-money-bill-wave me-1"></i> Bayar Pelunasan
+                            </button>
                             <?php else: ?>
-                                <span class="badge bg-success d-flex align-items-center">
-                                    <i class="fa-solid fa-check me-1"></i> Lunas
-                                </span>
+                            <span class="badge bg-success d-flex align-items-center">
+                                <i class="fa-solid fa-check me-1"></i> Lunas
+                            </span>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -236,12 +230,12 @@ require_once __DIR__ . '/../layout/navbar.php';
         </div>
     </div>
 
+
     <!-- DETAIL ITEM PEMESANAN -->
     <div class="card detail-card mb-4">
         <div class="card-header bg-white py-3">
             <span class="fw-bold text-dark">Detail Item Pemesanan</span>
         </div>
-
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover table-bordered align-middle mb-0 custom-table">
@@ -250,6 +244,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                             <th class="text-center" style="width:5%;">#</th>
                             <th>Model Pakaian</th>
                             <th>Ukuran</th>
+                            <th>Detail Ukuran</th>
                             <th class="text-end">Jumlah</th>
                             <th class="text-end">Harga Satuan</th>
                             <th class="text-end">Subtotal</th>
@@ -258,27 +253,60 @@ require_once __DIR__ . '/../layout/navbar.php';
                     </thead>
                     <tbody>
                         <?php if (empty($details)): ?>
-                            <tr>
-                                <td colspan="7" class="text-center py-4 text-muted">
-                                    Tidak ada detail item.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                Tidak ada detail item.
+                            </td>
+                        </tr>
                         <?php else: ?>
-                            <?php foreach ($details as $idx => $d): ?>
-                                <tr>
-                                    <td class="text-center"><?= $idx + 1; ?></td>
-                                    <td class="fw-semibold"><?= htmlspecialchars($d['nama_model'] ?? '-'); ?></td>
-                                    <td><?= htmlspecialchars($d['ukuran'] ?? '-'); ?></td>
-                                    <td class="text-end"><?= (int)($d['jumlah'] ?? 0); ?></td>
-                                    <td class="text-end">
-                                        Rp <?= number_format((float)($d['harga_satuan'] ?? 0), 2, ',', '.'); ?>
-                                    </td>
-                                    <td class="text-end fw-semibold">
-                                        Rp <?= number_format((float)($d['subtotal_harga'] ?? 0), 2, ',', '.'); ?>
-                                    </td>
-                                    <td><?= htmlspecialchars($d['catatan_item'] ?? '-'); ?></td>
-                                </tr>
-                            <?php endforeach; ?>
+                        <?php foreach ($details as $idx => $d): ?>
+                        <tr>
+                            <td class="text-center"><?= $idx + 1; ?></td>
+                            <td>
+                                <div class="fw-semibold">
+                                    <?= htmlspecialchars($d['nama_model'] ?? '-'); ?>
+                                </div>
+                                <small class="text-muted">
+                                    <?= htmlspecialchars(ucfirst($d['kategori'] ?? '-')); ?>
+                                </small>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary">
+                                    <?= htmlspecialchars($d['ukuran'] ?? '-'); ?>
+                                </span>
+                            </td>
+                            <td>
+                                <?php if (!empty($d['detail_ukuran'])): ?>
+                                <div class="d-flex flex-column gap-1">
+                                    <?php foreach ($d['detail_ukuran'] as $uk): ?>
+                                    <div class="d-flex justify-content-between gap-3">
+                                        <span class="text-muted">
+                                            <?= htmlspecialchars($uk['nama_bagian'] ?? '-'); ?>
+                                        </span>
+                                        <strong>
+                                            <?= number_format((float)($uk['ukuran_cm'] ?? 0), 2, ',', '.'); ?> cm
+                                        </strong>
+                                    </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php else: ?>
+                                <span class="text-muted">Tidak ada rincian ukuran.</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-end">
+                                <?= (int)($d['jumlah'] ?? 0); ?>
+                            </td>
+                            <td class="text-end">
+                                Rp <?= number_format((float)($d['harga_satuan'] ?? 0), 2, ',', '.'); ?>
+                            </td>
+                            <td class="text-end fw-semibold">
+                                Rp <?= number_format((float)($d['subtotal_harga'] ?? 0), 2, ',', '.'); ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($d['catatan_item'] ?? '-'); ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
                         <?php endif; ?>
                     </tbody>
                 </table>
@@ -286,18 +314,17 @@ require_once __DIR__ . '/../layout/navbar.php';
         </div>
     </div>
 
+
     <!-- RIWAYAT PEMBAYARAN -->
     <div class="card detail-card">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
             <span class="fw-bold text-dark">Riwayat Pembayaran (DP &amp; Pelunasan)</span>
 
             <?php if ($sisaBayar > 0): ?>
-                <button type="button"
-                        class="btn btn-sm btn-custom px-3"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modalBayar">
-                    <i class="fa-solid fa-plus me-1"></i> Tambah Pembayaran
-                </button>
+            <button type="button" class="btn btn-sm btn-custom px-3" data-bs-toggle="modal"
+                data-bs-target="#modalBayar">
+                <i class="fa-solid fa-plus me-1"></i> Tambah Pembayaran
+            </button>
             <?php endif; ?>
         </div>
 
@@ -317,45 +344,43 @@ require_once __DIR__ . '/../layout/navbar.php';
                     </thead>
                     <tbody>
                         <?php if (empty($pembayarans)): ?>
-                            <tr>
-                                <td colspan="7" class="text-center py-4 text-muted">
-                                    Belum ada transaksi pembayaran tercatat.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">
+                                Belum ada transaksi pembayaran tercatat.
+                            </td>
+                        </tr>
                         <?php else: ?>
-                            <?php foreach ($pembayarans as $pIdx => $pb): ?>
-                                <?php $tipe = $pb['tipe_pembayaran'] ?? 'DP'; ?>
-                                <tr>
-                                    <td class="text-center"><?= $pIdx + 1; ?></td>
-                                    <td>
-                                        <?= !empty($pb['tanggal_pembayaran'])
+                        <?php foreach ($pembayarans as $pIdx => $pb): ?>
+                        <?php $tipe = $pb['tipe_pembayaran'] ?? 'DP'; ?>
+                        <tr>
+                            <td class="text-center"><?= $pIdx + 1; ?></td>
+                            <td>
+                                <?= !empty($pb['tanggal_pembayaran'])
                                             ? date('d/m/Y', strtotime($pb['tanggal_pembayaran']))
                                             : '-'; ?>
-                                    </td>
-                                    <td>
-                                        <span class="badge <?= $tipe === 'Pelunasan' ? 'bg-success' : 'bg-info text-dark'; ?>">
-                                            <?= htmlspecialchars($tipe); ?>
-                                        </span>
-                                    </td>
-                                    <td><?= htmlspecialchars(showMetodePembayaran($pb['metode_pembayaran'] ?? '')); ?></td>
-                                    <td class="text-end fw-semibold text-success">
-                                        Rp <?= number_format((float)($pb['jumlah_bayar'] ?? 0), 2, ',', '.'); ?>
-                                    </td>
-                                    <td>
-                                        <?php if (!empty($pb['bukti_pembayaran'])): ?>
-                                            <a href="<?= htmlspecialchars($pb['bukti_pembayaran']); ?>"
-                                               target="_blank"
-                                               rel="noopener noreferrer"
-                                               class="btn btn-sm btn-outline-secondary">
-                                                <i class="fa-solid fa-file-image me-1"></i> Lihat
-                                            </a>
-                                        <?php else: ?>
-                                            <span class="text-muted">-</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td><?= htmlspecialchars($pb['keterangan'] ?? '-'); ?></td>
-                                </tr>
-                            <?php endforeach; ?>
+                            </td>
+                            <td>
+                                <span class="badge <?= $tipe === 'Pelunasan' ? 'bg-success' : 'bg-info text-dark'; ?>">
+                                    <?= htmlspecialchars($tipe); ?>
+                                </span>
+                            </td>
+                            <td><?= htmlspecialchars(showMetodePembayaran($pb['metode_pembayaran'] ?? '')); ?></td>
+                            <td class="text-end fw-semibold text-success">
+                                Rp <?= number_format((float)($pb['jumlah_bayar'] ?? 0), 2, ',', '.'); ?>
+                            </td>
+                            <td>
+                                <?php if (!empty($pb['bukti_pembayaran'])): ?>
+                                <a href="<?= htmlspecialchars($pb['bukti_pembayaran']); ?>" target="_blank"
+                                    rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fa-solid fa-file-image me-1"></i> Lihat
+                                </a>
+                                <?php else: ?>
+                                <span class="text-muted">-</span>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= htmlspecialchars($pb['keterangan'] ?? '-'); ?></td>
+                        </tr>
+                        <?php endforeach; ?>
                         <?php endif; ?>
                     </tbody>
                 </table>
@@ -365,24 +390,18 @@ require_once __DIR__ . '/../layout/navbar.php';
 </div>
 
 <!-- MODAL PEMBAYARAN -->
-<div class="modal fade" id="modalBayar" tabindex="-1"
-     aria-labelledby="modalBayarLabel" aria-hidden="true">
+<div class="modal fade" id="modalBayar" tabindex="-1" aria-labelledby="modalBayarLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-3 shadow">
-            <form action="index.php?action=pemesanan_bayar"
-                  method="POST"
-                  enctype="multipart/form-data">
+            <form action="index.php?action=pemesanan_bayar" method="POST" enctype="multipart/form-data">
 
-                <div class="modal-header py-3"
-                     style="background:var(--primary-color);color:#fff;">
+                <div class="modal-header py-3" style="background:var(--primary-color);color:#fff;">
                     <h5 class="modal-title fw-bold" id="modalBayarLabel">
                         <i class="fa-solid fa-money-bill-wave me-2"></i>
                         Catat Pembayaran / Pelunasan
                     </h5>
-                    <button type="button"
-                            class="btn-close btn-close-white"
-                            data-bs-dismiss="modal"
-                            aria-label="Tutup"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Tutup"></button>
                 </div>
 
                 <div class="modal-body p-4">
@@ -416,10 +435,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                         <label for="tipePembayaranModal" class="form-label fw-semibold">
                             Tipe Pembayaran <span class="text-danger">*</span>
                         </label>
-                        <select name="tipe_pembayaran"
-                                id="tipePembayaranModal"
-                                class="form-select"
-                                required>
+                        <select name="tipe_pembayaran" id="tipePembayaranModal" class="form-select" required>
                             <option value="DP">DP</option>
                             <option value="Pelunasan" selected>Pelunasan</option>
                         </select>
@@ -431,22 +447,15 @@ require_once __DIR__ . '/../layout/navbar.php';
                             <label for="tanggalPembayaranModal" class="form-label fw-semibold">
                                 Tanggal Pembayaran <span class="text-danger">*</span>
                             </label>
-                            <input type="date"
-                                   name="tanggal_pembayaran"
-                                   id="tanggalPembayaranModal"
-                                   class="form-control"
-                                   value="<?= date('Y-m-d'); ?>"
-                                   required>
+                            <input type="date" name="tanggal_pembayaran" id="tanggalPembayaranModal"
+                                class="form-control" value="<?= date('Y-m-d'); ?>" required>
                         </div>
 
                         <div class="col-md-6">
                             <label for="metodePembayaranModal" class="form-label fw-semibold">
                                 Metode Pembayaran <span class="text-danger">*</span>
                             </label>
-                            <select name="metode_pembayaran"
-                                    id="metodePembayaranModal"
-                                    class="form-select"
-                                    required>
+                            <select name="metode_pembayaran" id="metodePembayaranModal" class="form-select" required>
                                 <option value="">-- Pilih Metode --</option>
                                 <option value="qris">QRIS</option>
                                 <option value="transfer">Transfer</option>
@@ -462,15 +471,11 @@ require_once __DIR__ . '/../layout/navbar.php';
                         </label>
                         <div class="input-group">
                             <span class="input-group-text">Rp</span>
-                            <input type="number"
-                                   name="jumlah_bayar"
-                                   id="jumlahBayarModal"
-                                   class="form-control"
-                                   step="0.01"
-                                   min="0.01"
-                                   max="<?= htmlspecialchars(number_format($sisaBayar, 2, '.', ''), ENT_QUOTES); ?>"
-                                   value="<?= htmlspecialchars(number_format($sisaBayar, 2, '.', ''), ENT_QUOTES); ?>"
-                                   required>
+                            <input type="number" name="jumlah_bayar" id="jumlahBayarModal" class="form-control"
+                                step="0.01" min="0.01"
+                                max="<?= htmlspecialchars(number_format($sisaBayar, 2, '.', ''), ENT_QUOTES); ?>"
+                                value="<?= htmlspecialchars(number_format($sisaBayar, 2, '.', ''), ENT_QUOTES); ?>"
+                                required>
                         </div>
                         <div class="form-text">
                             Maksimal pembayaran sebesar sisa tagihan.
@@ -482,11 +487,8 @@ require_once __DIR__ . '/../layout/navbar.php';
                         <label for="buktiPembayaranModal" class="form-label fw-semibold">
                             Bukti Pembayaran
                         </label>
-                        <input type="file"
-                               name="bukti_pembayaran"
-                               id="buktiPembayaranModal"
-                               class="form-control"
-                               accept=".jpg,.jpeg,.png,.webp,.pdf">
+                        <input type="file" name="bukti_pembayaran" id="buktiPembayaranModal" class="form-control"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf">
                         <div class="form-text">Format JPG, JPEG, PNG, WEBP, atau PDF.</div>
                     </div>
 
@@ -495,18 +497,13 @@ require_once __DIR__ . '/../layout/navbar.php';
                         <label for="keteranganPembayaranModal" class="form-label fw-semibold">
                             Keterangan
                         </label>
-                        <textarea name="keterangan"
-                                  id="keteranganPembayaranModal"
-                                  class="form-control"
-                                  rows="2"
-                                  placeholder="Keterangan pembayaran (opsional)"></textarea>
+                        <textarea name="keterangan" id="keteranganPembayaranModal" class="form-control" rows="2"
+                            placeholder="Keterangan pembayaran (opsional)"></textarea>
                     </div>
                 </div>
 
                 <div class="modal-footer bg-light py-2">
-                    <button type="button"
-                            class="btn btn-secondary btn-sm px-3"
-                            data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">
                         Batal
                     </button>
                     <button type="submit" class="btn btn-custom btn-sm px-3">
@@ -519,14 +516,14 @@ require_once __DIR__ . '/../layout/navbar.php';
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function() {
     const formPembayaran = document.querySelector('#modalBayar form');
     const jumlahBayar = document.getElementById('jumlahBayarModal');
     const sisaTagihan = <?= json_encode(round($sisaBayar, 2)); ?>;
 
     if (!formPembayaran || !jumlahBayar) return;
 
-    formPembayaran.addEventListener('submit', function (event) {
+    formPembayaran.addEventListener('submit', function(event) {
         const jumlah = Number(jumlahBayar.value);
 
         if (!Number.isFinite(jumlah) || jumlah <= 0) {

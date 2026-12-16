@@ -1,4 +1,3 @@
-
 <?php
 // app/controllers/PemesananController.php
 
@@ -18,8 +17,7 @@ class PemesananController
     ];
 
     private const ALLOWED_METODE_PEMBAYARAN = ['qris', 'transfer', 'cash'];
-    private const ALLOWED_TIPE_PEMBAYARAN  = ['DP', 'Pelunasan'];
-
+    private const ALLOWED_TIPE_PEMBAYARAN = ['DP', 'Pelunasan'];
     private const MAX_UPLOAD_SIZE = 3 * 1024 * 1024;
 
     public function __construct(PDO $db)
@@ -81,7 +79,7 @@ class PemesananController
     {
         $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
-        if (!$id) {
+        if (!$id || $id <= 0) {
             $this->redirectWithError(
                 'index.php?action=pemesanan_index',
                 'ID pemesanan tidak valid.'
@@ -98,12 +96,11 @@ class PemesananController
         }
 
         $details = $this->pemesananModel->getDetailsByPemesananId($id);
-
         $pembayarans = $this->pemesananModel->getPembayaranByPemesananId($id);
 
         $totalHarga = (float) ($pemesanan['total_harga_keseluruhan'] ?? 0);
         $sudahBayar = $this->hitungSudahBayar($pembayarans);
-        $sisaBayar  = max(0, $totalHarga - $sudahBayar);
+        $sisaBayar = max(0, $totalHarga - $sudahBayar);
 
         [$flashSuccess, $flashError] = $this->pullFlash();
 
@@ -135,15 +132,10 @@ class PemesananController
         }
 
         $details = $this->pemesananModel->getDetailsByPemesananId($id);
-
         $pembayarans = $this->pemesananModel->getPembayaranByPemesananId($id);
 
-        $totalHarga = (float) (
-            $pemesanan['total_harga_keseluruhan'] ?? 0
-        );
-
+        $totalHarga = (float) ($pemesanan['total_harga_keseluruhan'] ?? 0);
         $sudahBayar = $this->hitungSudahBayar($pembayarans);
-
         $sisaBayar = max(0, $totalHarga - $sudahBayar);
 
         $pageTitle = 'Invoice Pemesanan';
@@ -151,104 +143,87 @@ class PemesananController
         require_once __DIR__ . '/../views/pemesanan/invoice.php';
     }
 
-    
-// =====================================================
-// FORM BUAT PEMESANAN
-// =====================================================
+    // =====================================================
+    // FORM BUAT PEMESANAN
+    // =====================================================
 
-public function create(): void
-{
-    // Ambil data master
-    $members = $this->pemesananModel->getMembers();
+    public function create(): void
+    {
+        $members = $this->pemesananModel->getMembers();
+        $modelPakaians = $this->pemesananModel->getModelPakaians();
 
-    $modelPakaians = $this->pemesananModel->getModelPakaians();
+        $kodeOtomatis = $this->generateKodePemesananUnik();
 
-    // Generate kode pemesanan baru
-    $kodeOtomatis = $this->generateKodePemesananUnik();
+        $selectedMemberId = $_SESSION['new_member_id'] ?? null;
+        $selectedModelId = $_SESSION['new_model_id'] ?? null;
 
-    // Ambil pilihan member/model jika sebelumnya disimpan
-    $selectedMemberId = $_SESSION['new_member_id'] ?? null;
-    $selectedModelId  = $_SESSION['new_model_id'] ?? null;
+        $flashError = $_SESSION['flash_error'] ?? null;
+        $preserveDraft = true;
 
-    // Ambil pesan error
-    $flashError = $_SESSION['flash_error'] ?? null;
+        unset(
+            $_SESSION['new_member_id'],
+            $_SESSION['new_model_id'],
+            $_SESSION['flash_error']
+        );
 
-    // Jika halaman dibuka setelah gagal menyimpan,
-    // pertahankan draft agar pengguna tidak mengulang pengisian.
-    $preserveDraft = !empty($flashError);
-
-    // Bersihkan session sementara
-    unset(
-        $_SESSION['new_member_id'],
-        $_SESSION['new_model_id'],
-        $_SESSION['flash_error']
-    );
-
-    // Kirim informasi ke halaman create.php
-    require_once __DIR__ . '/../views/pemesanan/create.php';
-}
-
+        require_once __DIR__ . '/../views/pemesanan/create.php';
+    }
 
     // =====================================================
-// GENERATE KODE PEMESANAN UNIK
-// =====================================================
+    // GENERATE KODE PEMESANAN UNIK
+    // =====================================================
 
-private function generateKodePemesananUnik(): string
-{
-    // Coba maksimal 50 kali untuk mendapatkan kode yang belum digunakan.
-    for ($i = 0; $i < 50; $i++) {
+    private function generateKodePemesananUnik(): string
+    {
+        for ($i = 0; $i < 50; $i++) {
+            $kode = strtoupper(trim(
+                $this->pemesananModel->generateKodePemesanan()
+            ));
 
-        $kode = strtoupper(
-            trim($this->pemesananModel->generateKodePemesanan())
+            if ($kode !== '' && !$this->pemesananModel->isKodeExists($kode)) {
+                return $kode;
+            }
+        }
+
+        throw new Exception(
+            'Gagal membuat kode pemesanan unik. Silakan coba kembali.'
         );
+    }
 
-        if ($kode !== '' && !$this->pemesananModel->isKodeExists($kode)) {
-            return $kode;
+    // =====================================================
+    // AJAX: GENERATE KODE PEMESANAN
+    // =====================================================
+
+    public function generateKodeAjax(): void
+    {
+        $this->prepareJsonResponse();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->jsonResponse(
+                false,
+                'Metode request tidak diizinkan.',
+                405
+            );
+        }
+
+        try {
+            $kode = $this->generateKodePemesananUnik();
+
+            $this->jsonResponse(
+                true,
+                'Kode pemesanan berhasil dibuat.',
+                ['kode_pemesanan' => $kode]
+            );
+        } catch (Throwable $e) {
+            error_log('Generate kode pemesanan: ' . $e->getMessage());
+
+            $this->jsonResponse(
+                false,
+                $e->getMessage(),
+                500
+            );
         }
     }
-
-    throw new Exception(
-        'Gagal membuat kode pemesanan unik. Silakan coba kembali.'
-    );
-}
-
-// =====================================================
-// AJAX: GENERATE KODE PEMESANAN
-// =====================================================
-
-public function generateKodeAjax(): void
-{
-    $this->prepareJsonResponse();
-
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        $this->jsonResponse(
-            false,
-            'Metode request tidak diizinkan.',
-            405
-        );
-    }
-
-    try {
-        $kode = $this->generateKodePemesananUnik();
-
-        $this->jsonResponse(
-            true,
-            'Kode pemesanan berhasil dibuat.',
-            [
-                'kode_pemesanan' => $kode
-            ]
-        );
-
-    } catch (Throwable $e) {
-        error_log('Generate kode pemesanan: ' . $e->getMessage());
-
-        $this->jsonResponse(
-            false,
-            $e->getMessage(),
-            500
-        );
-    }
-}
 
     // =====================================================
     // SIMPAN PEMESANAN
@@ -285,57 +260,73 @@ public function generateKodeAjax(): void
                 $statusPemesanan = 'Pending';
             }
 
-            // ---------- MEMBER ----------
+            // MEMBER
             $idMember = $this->resolveMemberId();
 
-            // ---------- TANGGAL ----------
+            // TANGGAL
             if ($tanggalPesan === '' || $tanggalDeadline === '') {
                 throw new Exception(
                     'Tanggal pesan dan tanggal deadline wajib diisi.'
                 );
             }
 
+            $tanggalPesanObj = DateTime::createFromFormat('!Y-m-d', $tanggalPesan);
+            $tanggalDeadlineObj = DateTime::createFromFormat('!Y-m-d', $tanggalDeadline);
+
             if (
-                strtotime($tanggalDeadline) < strtotime($tanggalPesan)
+                !$tanggalPesanObj ||
+                $tanggalPesanObj->format('Y-m-d') !== $tanggalPesan ||
+                !$tanggalDeadlineObj ||
+                $tanggalDeadlineObj->format('Y-m-d') !== $tanggalDeadline
             ) {
+                throw new Exception('Format tanggal pemesanan tidak valid.');
+            }
+
+            if ($tanggalDeadlineObj < $tanggalPesanObj) {
                 throw new Exception(
                     'Tanggal deadline tidak boleh lebih awal dari tanggal pesan.'
                 );
             }
 
-            // ---------- ITEM ----------
+            // ITEM
             $validItems = $this->validateItems($items);
 
             $totalJumlah = 0;
-            $totalHarga  = 0.0;
+            $totalHarga = 0.0;
 
             foreach ($validItems as $it) {
                 $totalJumlah += $it['jumlah'];
-                $totalHarga  += $it['subtotal_harga'];
+                $totalHarga += $it['subtotal_harga'];
             }
 
-            // ---------- KODE PEMESANAN ----------
+            // KODE PEMESANAN
             if ($kodePemesanan === '') {
-                $kodePemesanan = $this->pemesananModel->generateKodePemesanan();
+                $kodePemesanan = $this->generateKodePemesananUnik();
             } elseif ($this->pemesananModel->isKodeExists($kodePemesanan)) {
                 throw new Exception(
                     'Kode pemesanan "' . $kodePemesanan . '" sudah digunakan.'
                 );
             }
 
-            // ---------- PEMBAYARAN AWAL ----------
-            $jumlahBayar = (float) ($_POST['jumlah_bayar'] ?? 0);
+            // PEMBAYARAN AWAL (OPSIONAL)
+            $jumlahBayarRaw = trim((string) ($_POST['jumlah_bayar'] ?? '0'));
+
+            if ($jumlahBayarRaw === '') {
+                $jumlahBayarRaw = '0';
+            }
+
+            if (!is_numeric($jumlahBayarRaw)) {
+                throw new Exception('Jumlah bayar harus berupa angka yang valid.');
+            }
+
+            $jumlahBayar = (float) $jumlahBayarRaw;
 
             if ($jumlahBayar < 0) {
-                throw new Exception(
-                    'Jumlah bayar tidak boleh negatif.'
-                );
+                throw new Exception('Jumlah bayar tidak boleh negatif.');
             }
 
             if ($jumlahBayar > $totalHarga + 0.001) {
-                throw new Exception(
-                    'Jumlah bayar melebihi total harga pesanan.'
-                );
+                throw new Exception('Jumlah bayar melebihi total harga pesanan.');
             }
 
             $pembayaranData = null;
@@ -358,75 +349,44 @@ public function generateKodeAjax(): void
                     'tanggal_pembayaran' => $this->normalizeTanggal(
                         $_POST['tanggal_pembayaran'] ?? ''
                     ),
-
                     'jumlah_bayar' => $jumlahBayar,
-
                     'metode_pembayaran' => $metodePembayaran,
-
                     'tipe_pembayaran' => $tipePembayaran,
-
                     'bukti_pembayaran' => $buktiPath,
-
                     'keterangan' => $this->nullIfEmpty(
                         $_POST['keterangan_pembayaran'] ?? null
                     ),
                 ];
             }
 
-            // ---------- HEADER PEMESANAN ----------
+            // HEADER PEMESANAN
             $headerData = [
                 'id_member' => $idMember,
-
                 'kode_pemesanan' => $kodePemesanan,
-
                 'tanggal_pesan' => $tanggalPesan,
-
                 'tanggal_deadline' => $tanggalDeadline,
-
                 'status_pemesanan' => $statusPemesanan,
-
                 'total_jumlah_item' => $totalJumlah,
-
                 'total_harga_keseluruhan' => $totalHarga,
             ];
 
-            // ---------- SIMPAN KE DATABASE ----------
-            $this->pemesananModel->createWithDetails(
+            // SIMPAN DAN AMBIL ID LANGSUNG DARI MODEL
+            $idPemesanan = $this->pemesananModel->createWithDetails(
                 $headerData,
                 $validItems,
                 $pembayaranData
             );
 
-            // ---------- AMBIL ID PEMESANAN ----------
-            // ID diambil berdasarkan kode pemesanan yang baru disimpan.
-            $stmt = $this->db->prepare("
-                SELECT id
-                FROM pemesanan
-                WHERE kode_pemesanan = :kode_pemesanan
-                LIMIT 1
-            ");
-
-            $stmt->execute([
-                ':kode_pemesanan' => $kodePemesanan,
-            ]);
-
-            $idPemesanan = (int) $stmt->fetchColumn();
-
             if ($idPemesanan <= 0) {
-                throw new Exception(
-                    'Pemesanan berhasil disimpan, tetapi ID invoice tidak ditemukan.'
-                );
+                throw new Exception('Gagal mendapatkan ID pemesanan yang tersimpan.');
             }
 
-            // ---------- PESAN BERHASIL ----------
             $_SESSION['flash_success'] =
                 'Pemesanan (' . $kodePemesanan . ') berhasil disimpan!';
 
-            // ---------- ARAHKAN KE INVOICE ----------
             $this->redirect(
                 'index.php?action=pemesanan_invoice&id=' . $idPemesanan
             );
-
         } catch (Throwable $e) {
             $this->deleteUploadedFile($buktiPath);
 
@@ -464,12 +424,20 @@ public function generateKodeAjax(): void
             $pemesanan = $this->pemesananModel->getById($idPemesanan);
 
             if (!$pemesanan) {
-                throw new Exception(
-                    'Data pemesanan tidak ditemukan.'
-                );
+                throw new Exception('Data pemesanan tidak ditemukan.');
             }
 
-            $jumlahBayar = (float) ($_POST['jumlah_bayar'] ?? 0);
+            $jumlahBayarRaw = trim((string) ($_POST['jumlah_bayar'] ?? ''));
+
+            if ($jumlahBayarRaw === '' || !is_numeric($jumlahBayarRaw)) {
+                throw new Exception('Jumlah bayar harus berupa angka yang valid.');
+            }
+
+            $jumlahBayar = (float) $jumlahBayarRaw;
+
+            if ($jumlahBayar <= 0) {
+                throw new Exception('Jumlah bayar harus lebih besar dari 0.');
+            }
 
             $metodePembayaran = $this->normalizeMetodePembayaran(
                 $this->inputMetodePembayaran()
@@ -484,20 +452,12 @@ public function generateKodeAjax(): void
                 $_POST['tanggal_pembayaran'] ?? ''
             );
 
-            if ($jumlahBayar <= 0) {
-                throw new Exception(
-                    'Jumlah bayar harus lebih besar dari 0.'
-                );
-            }
-
             $totalHarga = (float) (
                 $pemesanan['total_harga_keseluruhan'] ?? 0
             );
 
             $sudahBayar = $this->hitungSudahBayar(
-                $this->pemesananModel->getPembayaranByPemesananId(
-                    $idPemesanan
-                )
+                $this->pemesananModel->getPembayaranByPemesananId($idPemesanan)
             );
 
             $sisaBayar = max(0, $totalHarga - $sudahBayar);
@@ -529,7 +489,6 @@ public function generateKodeAjax(): void
 
             $_SESSION['flash_success'] =
                 'Pembayaran (' . $tipePembayaran . ') berhasil dicatat!';
-
         } catch (Throwable $e) {
             $this->deleteUploadedFile($buktiPath);
 
@@ -554,10 +513,7 @@ public function generateKodeAjax(): void
         }
 
         $idPemesanan = (int) ($_POST['id_pemesanan'] ?? 0);
-
-        $status = trim(
-            (string) ($_POST['status_pemesanan'] ?? 'Pending')
-        );
+        $status = trim((string) ($_POST['status_pemesanan'] ?? 'Pending'));
 
         if ($idPemesanan <= 0) {
             $this->redirectWithError(
@@ -571,15 +527,10 @@ public function generateKodeAjax(): void
         }
 
         try {
-            $this->pemesananModel->updateStatus(
-                $idPemesanan,
-                $status
-            );
+            $this->pemesananModel->updateStatus($idPemesanan, $status);
 
             $_SESSION['flash_success'] =
-                'Status pemesanan berhasil diperbarui menjadi "' .
-                $status . '".';
-
+                'Status pemesanan berhasil diperbarui menjadi "' . $status . '".';
         } catch (Throwable $e) {
             $_SESSION['flash_error'] = $e->getMessage();
         }
@@ -598,36 +549,26 @@ public function generateKodeAjax(): void
         $this->prepareJsonResponse();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->jsonResponse(
-                false,
-                'Metode request tidak diizinkan.',
-                405
-            );
+            $this->jsonResponse(false, 'Metode request tidak diizinkan.', 405);
         }
 
         try {
             $newMember = $_POST['new_member'] ?? $_POST;
 
             if (!is_array($newMember)) {
-                throw new Exception(
-                    'Format data member tidak valid.'
-                );
+                throw new Exception('Format data member tidak valid.');
             }
 
             $data = $this->extractMemberData($newMember);
 
             if ($data['nama_lengkap'] === '') {
-                throw new Exception(
-                    'Nama lengkap member wajib diisi.'
-                );
+                throw new Exception('Nama lengkap member wajib diisi.');
             }
 
             $idMemberBaru = $this->createMemberBaru($data);
 
             if ($idMemberBaru <= 0) {
-                throw new Exception(
-                    'Gagal mendapatkan ID member baru.'
-                );
+                throw new Exception('Gagal mendapatkan ID member baru.');
             }
 
             $this->jsonResponse(
@@ -635,15 +576,10 @@ public function generateKodeAjax(): void
                 'Member baru berhasil disimpan.',
                 ['id' => $idMemberBaru] + $data
             );
-
         } catch (Throwable $e) {
             error_log('Simpan member baru: ' . $e->getMessage());
 
-            $this->jsonResponse(
-                false,
-                $e->getMessage(),
-                400
-            );
+            $this->jsonResponse(false, $e->getMessage(), 400);
         }
     }
 
@@ -660,38 +596,29 @@ public function generateKodeAjax(): void
         $idMember = (int) ($_POST['id_member'] ?? 0);
 
         if ($memberMode === 'new') {
-            $idMemberTersimpan = (int) (
-                $_POST['new_member_id'] ?? 0
-            );
+            $idMemberTersimpan = (int) ($_POST['new_member_id'] ?? 0);
 
             if ($idMemberTersimpan > 0) {
                 if (!$this->memberExists($idMemberTersimpan)) {
-                    throw new Exception(
-                        'Data member yang dipilih tidak ditemukan.'
-                    );
+                    throw new Exception('Data member yang dipilih tidak ditemukan.');
                 }
 
                 $idMember = $idMemberTersimpan;
-
             } else {
                 $data = $this->extractMemberData(
                     $_POST['new_member'] ?? $_POST
                 );
 
                 if ($data['nama_lengkap'] === '') {
-                    throw new Exception(
-                        'Nama member baru wajib diisi.'
-                    );
+                    throw new Exception('Nama member baru wajib diisi.');
                 }
 
                 $idMember = $this->createMemberBaru($data);
             }
         }
 
-        if ($idMember <= 0) {
-            throw new Exception(
-                'Silakan pilih data member terlebih dahulu.'
-            );
+        if ($idMember <= 0 || !$this->memberExists($idMember)) {
+            throw new Exception('Silakan pilih data member yang valid terlebih dahulu.');
         }
 
         return $idMember;
@@ -700,21 +627,10 @@ public function generateKodeAjax(): void
     private function extractMemberData(array $src): array
     {
         return [
-            'nama_lengkap' => trim(
-                (string) ($src['nama_lengkap'] ?? '')
-            ),
-
-            'nama_pic' => trim(
-                (string) ($src['nama_pic'] ?? '')
-            ),
-
-            'no_telepon' => trim(
-                (string) ($src['no_telepon'] ?? '')
-            ),
-
-            'alamat' => trim(
-                (string) ($src['alamat'] ?? '')
-            ),
+            'nama_lengkap' => trim((string) ($src['nama_lengkap'] ?? '')),
+            'nama_pic' => trim((string) ($src['nama_pic'] ?? '')),
+            'no_telepon' => trim((string) ($src['no_telepon'] ?? '')),
+            'alamat' => trim((string) ($src['alamat'] ?? '')),
         ];
     }
 
@@ -731,36 +647,27 @@ public function generateKodeAjax(): void
 
     private function createMemberBaru(array $data): int
     {
-        $sql = "
-            INSERT INTO member (
-                nama_lengkap,
-                nama_pic,
-                no_telepon,
-                alamat,
-                status
-            )
-            VALUES (
-                :nama_lengkap,
-                :nama_pic,
-                :no_telepon,
-                :alamat,
-                'Aktif'
-            )
-        ";
+        $sql = "INSERT INTO member (
+                    nama_lengkap,
+                    nama_pic,
+                    no_telepon,
+                    alamat,
+                    status
+                ) VALUES (
+                    :nama_lengkap,
+                    :nama_pic,
+                    :no_telepon,
+                    :alamat,
+                    'Aktif'
+                )";
 
         $stmt = $this->db->prepare($sql);
 
         $stmt->execute([
             ':nama_lengkap' => $data['nama_lengkap'],
-            ':nama_pic' => $this->nullIfEmpty(
-                $data['nama_pic'] ?? null
-            ),
-            ':no_telepon' => $this->nullIfEmpty(
-                $data['no_telepon'] ?? null
-            ),
-            ':alamat' => $this->nullIfEmpty(
-                $data['alamat'] ?? null
-            ),
+            ':nama_pic' => $this->nullIfEmpty($data['nama_pic'] ?? null),
+            ':no_telepon' => $this->nullIfEmpty($data['no_telepon'] ?? null),
+            ':alamat' => $this->nullIfEmpty($data['alamat'] ?? null),
         ]);
 
         return (int) $this->db->lastInsertId();
@@ -785,17 +692,9 @@ public function generateKodeAjax(): void
                 continue;
             }
 
-            $idModel = (int) (
-                $itemRow['id_model_pakaian'] ?? 0
-            );
-
-            $jumlah = (int) (
-                $itemRow['jumlah'] ?? 0
-            );
-
-            $ukuran = trim(
-                (string) ($itemRow['ukuran'] ?? '')
-            );
+            $idModel = (int) ($itemRow['id_model_pakaian'] ?? 0);
+            $jumlah = (int) ($itemRow['jumlah'] ?? 0);
+            $ukuran = trim((string) ($itemRow['ukuran'] ?? ''));
 
             if ($idModel <= 0) {
                 throw new Exception(
@@ -804,9 +703,7 @@ public function generateKodeAjax(): void
             }
 
             if ($jumlah <= 0) {
-                throw new Exception(
-                    'Jumlah item pemesanan harus lebih dari 0.'
-                );
+                throw new Exception('Jumlah item pemesanan harus lebih dari 0.');
             }
 
             $harga = $this->getHargaDasarModel($idModel);
@@ -818,33 +715,35 @@ public function generateKodeAjax(): void
             }
 
             $rincianJson = trim(
-                (string) ($itemRow['rincian_ukuran_json'] ?? '')
-            );
+    (string) ($itemRow['rincian_ukuran_json'] ?? '')
+);
 
-            if (
-                $rincianJson !== '' &&
-                json_decode($rincianJson, true) === null
-            ) {
+            if ($rincianJson === '') {
                 $rincianJson = '{}';
+            } else {
+                $decoded = json_decode($rincianJson, true);
+
+                if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
+                    throw new Exception(
+                        'Format rincian ukuran tidak valid. Periksa kembali ukuran item.'
+                    );
+                }
             }
 
-            $validItems[] = [
-                'id_model_pakaian' => $idModel,
-                'jumlah' => $jumlah,
-                'ukuran' => $ukuran !== '' ? $ukuran : 'All Size',
-                'rincian_ukuran_json' => $rincianJson !== '' ? $rincianJson : '{}',
-                'harga_satuan' => $harga,
-                'subtotal_harga' => $harga * $jumlah,
-                'catatan_item' => trim(
-                    (string) ($itemRow['catatan_item'] ?? '')
-                ),
-            ];
+           $validItems[] = [
+    'id_model_pakaian' => $idModel,
+    'jumlah' => $jumlah,
+    'ukuran' => $ukuran !== '' ? $ukuran : 'All Size',
+    'harga_satuan' => $harga,
+    'subtotal_harga' => $harga * $jumlah,
+    'catatan_item' => trim(
+        (string) ($itemRow['catatan_item'] ?? '')
+    ),
+];
         }
 
         if (empty($validItems)) {
-            throw new Exception(
-                'Data item pemesanan tidak valid.'
-            );
+            throw new Exception('Data item pemesanan tidak valid.');
         }
 
         return $validItems;
@@ -861,9 +760,7 @@ public function generateKodeAjax(): void
         $harga = $stmt->fetchColumn();
 
         if ($harga === false) {
-            throw new Exception(
-                'Model pakaian tidak ditemukan di database.'
-            );
+            throw new Exception('Model pakaian tidak ditemukan di database.');
         }
 
         return (float) $harga;
@@ -887,9 +784,7 @@ public function generateKodeAjax(): void
         $val = $alias[$val] ?? $val;
 
         if ($val === '') {
-            throw new Exception(
-                'Metode pembayaran wajib dipilih.'
-            );
+            throw new Exception('Metode pembayaran wajib dipilih.');
         }
 
         if (!in_array($val, self::ALLOWED_METODE_PEMBAYARAN, true)) {
@@ -910,24 +805,19 @@ public function generateKodeAjax(): void
         );
     }
 
-    private function normalizeTipePembayaran(
-        $raw,
-        string $default
-    ): string {
+    private function normalizeTipePembayaran($raw, string $default): string
+    {
         $val = trim((string) $raw);
 
-        return in_array(
-            $val,
-            self::ALLOWED_TIPE_PEMBAYARAN,
-            true
-        ) ? $val : $default;
+        return in_array($val, self::ALLOWED_TIPE_PEMBAYARAN, true)
+            ? $val
+            : $default;
     }
 
     private function normalizeTanggal($raw): string
     {
         $val = trim((string) $raw);
-
-        $dt = DateTime::createFromFormat('Y-m-d', $val);
+        $dt = DateTime::createFromFormat('!Y-m-d', $val);
 
         return (
             $dt && $dt->format('Y-m-d') === $val
@@ -939,9 +829,7 @@ public function generateKodeAjax(): void
         $total = 0.0;
 
         foreach ($pembayarans as $pb) {
-            $total += (float) (
-                $pb['jumlah_bayar'] ?? 0
-            );
+            $total += (float) ($pb['jumlah_bayar'] ?? 0);
         }
 
         return $total;
@@ -979,9 +867,7 @@ public function generateKodeAjax(): void
         }
 
         if (($file['size'] ?? 0) > self::MAX_UPLOAD_SIZE) {
-            throw new Exception(
-                'Ukuran bukti pembayaran maksimal 3 MB.'
-            );
+            throw new Exception('Ukuran bukti pembayaran maksimal 3 MB.');
         }
 
         if (!class_exists('finfo')) {
@@ -990,9 +876,7 @@ public function generateKodeAjax(): void
             );
         }
 
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file(
-            $file['tmp_name']
-        );
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
 
         $allowedMimes = [
             'image/jpeg' => 'jpg',
@@ -1024,15 +908,8 @@ public function generateKodeAjax(): void
             bin2hex(random_bytes(4)) . '.' .
             $allowedMimes[$mime];
 
-        if (
-            !move_uploaded_file(
-                $file['tmp_name'],
-                $uploadDir . $fileName
-            )
-        ) {
-            throw new Exception(
-                'Gagal menyimpan file bukti pembayaran.'
-            );
+        if (!move_uploaded_file($file['tmp_name'], $uploadDir . $fileName)) {
+            throw new Exception('Gagal menyimpan file bukti pembayaran.');
         }
 
         return 'uploads/bukti_pembayaran/' . $fileName;
@@ -1044,9 +921,7 @@ public function generateKodeAjax(): void
             return;
         }
 
-        $baseDir = realpath(
-            __DIR__ . '/../../public/uploads'
-        );
+        $baseDir = realpath(__DIR__ . '/../../public/uploads');
 
         $fullPath = realpath(
             __DIR__ . '/../../public/' . ltrim($relativePath, '/\\')
@@ -1076,7 +951,7 @@ public function generateKodeAjax(): void
     private function pullFlash(): array
     {
         $success = $_SESSION['flash_success'] ?? null;
-        $error   = $_SESSION['flash_error'] ?? null;
+        $error = $_SESSION['flash_error'] ?? null;
 
         unset(
             $_SESSION['flash_success'],
@@ -1092,12 +967,9 @@ public function generateKodeAjax(): void
         exit;
     }
 
-    private function redirectWithError(
-        string $url,
-        string $message
-    ): void {
+    private function redirectWithError(string $url, string $message): void
+    {
         $_SESSION['flash_error'] = $message;
-
         $this->redirect($url);
     }
 
@@ -1112,10 +984,7 @@ public function generateKodeAjax(): void
         }
 
         header('Content-Type: application/json; charset=utf-8');
-
-        header(
-            'Cache-Control: no-store, no-cache, must-revalidate'
-        );
+        header('Cache-Control: no-store, no-cache, must-revalidate');
     }
 
     private function jsonResponse(

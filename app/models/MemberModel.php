@@ -25,8 +25,24 @@ class MemberModel
         return $member ?: null;
     }
 
-   public function create(array $data): int|false
+  public function create(array $data): int|false
 {
+    // Validasi data wajib
+    $requiredFields = [
+        'nama_lengkap',
+        'nama_pic',
+        'no_telepon',
+        'alamat',
+        'email',
+        'status'
+    ];
+
+    foreach ($requiredFields as $field) {
+        if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
+            return false;
+        }
+    }
+
     $sql = "INSERT INTO {$this->table} (
                 nama_lengkap,
                 nama_pic,
@@ -48,12 +64,12 @@ class MemberModel
     $stmt = $this->pdo->prepare($sql);
 
     $saved = $stmt->execute([
-        ':nama_lengkap' => $data['nama_lengkap'],
-        ':nama_pic'     => $data['nama_pic'],
-        ':no_telepon'   => $data['no_telepon'],
-        ':alamat'       => $data['alamat'],
-        ':email'        => $data['email'],
-        ':keterangan'   => $data['keterangan'],
+        ':nama_lengkap' => trim($data['nama_lengkap']),
+        ':nama_pic'     => trim($data['nama_pic']),
+        ':no_telepon'   => trim($data['no_telepon']),
+        ':alamat'       => trim($data['alamat']),
+        ':email'        => trim($data['email']),
+        ':keterangan'   => trim($data['keterangan'] ?? ''),
         ':status'       => $data['status'],
     ]);
 

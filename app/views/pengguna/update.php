@@ -58,7 +58,7 @@
                                     <label class="form-label fw-semibold mb-1">Role <span
                                             class="text-danger">*</span></label>
                                     <select id="edit_role" name="role" class="form-select" required>
-                                        <option value="Pegawai">Pegawai</option>
+                                        <option value="Pemilik">Pemilik</option>
                                         <option value="Admin">Admin</option>
                                     </select>
                                 </div>

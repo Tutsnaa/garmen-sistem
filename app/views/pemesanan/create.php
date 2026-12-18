@@ -133,10 +133,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // PENGELOLAAN DRAFT
     // =====================================================
 
-    // Hapus draft lama saat membuka pemesanan baru.
-    if (!PRESERVE_DRAFT) {
-        localStorage.removeItem(STORAGE_KEY);
-    }
 
     function formatRupiah(nilai) {
         return new Intl.NumberFormat('id-ID').format(

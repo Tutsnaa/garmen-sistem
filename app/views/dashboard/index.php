@@ -3,7 +3,7 @@
 $pageTitle = 'Dashboard';
 $user = $_SESSION['user'] ?? [
     'nama_lengkap' => 'Pengguna',
-    'role'         => 'Pegawai',
+    'role'         => 'Pemilik',
     'username'     => 'guest',
 ];
 
@@ -114,7 +114,7 @@ require_once __DIR__ . '/../layout/navbar.php';
         </div>
 
         <!-- Modul Pengguna (Khusus Admin) -->
-        <?php if (($user['role'] ?? '') === 'Admin'): ?>
+        <?php if (($user['role'] ?? '') === 'Pemilik'): ?>
         <div class="col-md-6 col-lg-3">
             <div class="card card-stat p-4 bg-white h-100 d-flex flex-column">
                 <div class="d-flex align-items-center mb-3">
@@ -127,7 +127,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                     </div>
                 </div>
                 <p class="text-muted small mb-4">
-                    Kelola akun admin dan pegawai, hak akses role, serta status akun.
+                    Kelola akun admin dan pemilik, hak akses role, serta status akun.
                 </p>
                 <a href="index.php?action=pengguna" class="btn btn-custom btn-sm w-100 mt-auto">
                     Kelola Pengguna <i class="fa-solid fa-arrow-right ms-1"></i>

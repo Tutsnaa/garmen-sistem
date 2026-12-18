@@ -147,27 +147,33 @@ class PemesananController
     // FORM BUAT PEMESANAN
     // =====================================================
 
-    public function create(): void
-    {
-        $members = $this->pemesananModel->getMembers();
-        $modelPakaians = $this->pemesananModel->getModelPakaians();
+   
+public function create(): void
+{
+    $members = $this->pemesananModel->getMembers();
+    $modelPakaians = $this->pemesananModel->getModelPakaians();
+    $kodeOtomatis = $this->generateKodePemesananUnik();
 
-        $kodeOtomatis = $this->generateKodePemesananUnik();
+    $selectedMemberId = $_SESSION['new_member_id'] ?? null;
+    $selectedModelId = $_SESSION['new_model_id'] ?? null;
+    $flashError = $_SESSION['flash_error'] ?? null;
 
-        $selectedMemberId = $_SESSION['new_member_id'] ?? null;
-        $selectedModelId = $_SESSION['new_model_id'] ?? null;
+    // Periksa apakah pemesanan sebelumnya berhasil disimpan.
+    $resetDraft = !empty($_SESSION['pemesanan_berhasil']);
 
-        $flashError = $_SESSION['flash_error'] ?? null;
-        $preserveDraft = true;
+    unset(
+        $_SESSION['new_member_id'],
+        $_SESSION['new_model_id'],
+        $_SESSION['flash_error'],
+        $_SESSION['pemesanan_berhasil']
+    );
 
-        unset(
-            $_SESSION['new_member_id'],
-            $_SESSION['new_model_id'],
-            $_SESSION['flash_error']
-        );
+    // Pertahankan draft selama pemesanan belum berhasil disimpan.
+    $preserveDraft = !$resetDraft;
 
-        require_once __DIR__ . '/../views/pemesanan/create.php';
-    }
+    require_once __DIR__ . '/../views/pemesanan/create.php';
+}
+
 
     // =====================================================
     // GENERATE KODE PEMESANAN UNIK
@@ -380,6 +386,17 @@ class PemesananController
             if ($idPemesanan <= 0) {
                 throw new Exception('Gagal mendapatkan ID pemesanan yang tersimpan.');
             }
+
+// Tandai bahwa pesanan berhasil disimpan.
+$_SESSION['pemesanan_berhasil'] = true;
+
+// Bersihkan data sementara.
+unset(
+    $_SESSION['new_member_id'],
+    $_SESSION['new_model_id'],
+    $_SESSION['flash_error']
+);
+
 
             $_SESSION['flash_success'] =
                 'Pemesanan (' . $kodePemesanan . ') berhasil disimpan!';

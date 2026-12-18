@@ -51,10 +51,12 @@ require_once __DIR__ . '/../layout/navbar.php';
                 <a href="index.php?action=dashboard" class="btn btn-outline-secondary btn-sm px-3 py-2">
                     <i class="fa-solid fa-house me-1"></i> Dashboard
                 </a>
+                <?php if (($_SESSION['user']['role'] ?? '') !== 'Pemilik'): ?>
                 <button type="button" class="btn btn-custom btn-sm px-3 py-2" data-bs-toggle="modal"
                     data-bs-target="#modalTambah">
                     <i class="fa-solid fa-plus me-1"></i> Tambah Member
                 </button>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -82,7 +84,9 @@ require_once __DIR__ . '/../layout/navbar.php';
                         <th>Alamat</th>
                         <th>Keterangan</th>
                         <th class="text-center">Status</th>
+                        <?php if (($_SESSION['user']['role'] ?? '') !== 'Pemilik'): ?>
                         <th style="width: 12%;" class="text-center">Aksi</th>
+                        <?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -104,6 +108,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                             <span class="badge bg-secondary"><?= htmlspecialchars($status); ?></span>
                             <?php endif; ?>
                         </td>
+                        <?php if (($_SESSION['user']['role'] ?? '') !== 'Pemilik'): ?>
                         <td class="text-center text-nowrap">
                             <button type="button" class="btn btn-warning btn-sm btn-edit-member" data-bs-toggle="modal"
                                 data-bs-target="#modalEditMember" data-id="<?= (int) $row['id']; ?>"
@@ -122,6 +127,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                                 <i class="fa-solid fa-trash"></i>
                             </a>
                         </td>
+                        <?php endif; ?>
                     </tr>
                     <?php endforeach; ?>
                     <?php else: ?>

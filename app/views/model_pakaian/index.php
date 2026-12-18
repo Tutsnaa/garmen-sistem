@@ -74,9 +74,11 @@ require_once __DIR__ . '/../layout/navbar.php';
                 <a href="index.php?action=dashboard" class="btn btn-outline-secondary btn-sm px-3 py-2">
                     <i class="fa-solid fa-house me-1"></i> Dashboard
                 </a>
+                <?php if (($_SESSION['user']['role'] ?? '') !== 'Pemilik'): ?>
                 <a href="index.php?action=model_pakaian_create" class="btn btn-custom btn-sm px-3 py-2">
                     <i class="fa-solid fa-plus me-1"></i> Tambah Model
                 </a>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -151,7 +153,13 @@ require_once __DIR__ . '/../layout/navbar.php';
                             Rp <?= number_format((float) ($row['harga_dasar'] ?? 0), 0, ',', '.'); ?>
                         </td>
                         <td><?= htmlspecialchars($row['catatan'] ?? '-'); ?></td>
+                       
                         <td class="text-center text-nowrap">
+                            <a href="index.php?action=model_pakaian_show&id=<?= $rowId; ?>"
+                                class="btn btn-sm btn-outline-secondary" title="Lihat Detail">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                             <?php if (($_SESSION['user']['role'] ?? '') !== 'Pemilik'): ?>
                             <a href="index.php?action=model_pakaian_update&id=<?= $rowId; ?>"
                                 class="btn btn-warning btn-sm" title="Update">
                                 <i class="fa-solid fa-pen-to-square"></i>
@@ -161,7 +169,9 @@ require_once __DIR__ . '/../layout/navbar.php';
                                 onclick="return confirm('Yakin ingin menghapus model pakaian ini?')">
                                 <i class="fa-solid fa-trash"></i>
                             </a>
+                            <?php endif; ?>
                         </td>
+                        
                     </tr>
                     <?php endforeach; ?>
                     <?php else: ?>

@@ -351,6 +351,39 @@ class ModelPakaianController
     }
 
     /* =========================================================
+ * SHOW: DETAIL MODEL PAKAIAN
+ * ========================================================= */
+public function show(): void
+{
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($id <= 0) {
+        $this->redirect(
+            'index.php?action=model_pakaian&pesan=' .
+            urlencode('ID model pakaian tidak valid.') .
+            '&tipe=danger'
+        );
+        return;
+    }
+
+    $modelData = $this->model->findById($id);
+
+    if (!$modelData) {
+        $this->redirect(
+            'index.php?action=model_pakaian&pesan=' .
+            urlencode('Data model pakaian tidak ditemukan.') .
+            '&tipe=danger'
+        );
+        return;
+    }
+
+    // Ambil rincian ukuran model pakaian
+    $detailUkuran = $this->model->getDetailUkuranByModelId($id);
+
+    require_once __DIR__ . '/../views/model_pakaian/show.php';
+}
+
+    /* =========================================================
      * CREATE
      * ========================================================= */
 

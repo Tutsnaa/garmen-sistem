@@ -122,24 +122,33 @@ class PemesananModel
         return $row ?: null;
     }
 
-    public function getAll(): array
-    {
-        $sql = "SELECT
-                    p.*,
-                    m.nama_lengkap AS nama_member,
-                    m.nama_pic,
-                    m.no_telepon,
-                    COALESCE(SUM(pb.jumlah_bayar), 0) AS total_sudah_bayar
-                FROM pemesanan p
-                LEFT JOIN member m ON p.id_member = m.id
-                LEFT JOIN pembayaran pb ON p.id = pb.id_pemesanan
-                GROUP BY p.id
-                ORDER BY p.id DESC";
+    
+public function getAll(): array
+{
+    $sql = "SELECT
+                p.*,
+                m.nama_lengkap AS nama_member,
+                m.nama_pic,
+                m.no_telepon,
+                COALESCE(SUM(pb.jumlah_bayar), 0) AS total_sudah_bayar,
+                (
+                    SELECT pb2.tipe_pembayaran
+                    FROM pembayaran pb2
+                    WHERE pb2.id_pemesanan = p.id
+                    ORDER BY pb2.id DESC
+                    LIMIT 1
+                ) AS jenis_pembayaran
+            FROM pemesanan p
+            LEFT JOIN member m ON p.id_member = m.id
+            LEFT JOIN pembayaran pb ON p.id = pb.id_pemesanan
+            GROUP BY p.id
+            ORDER BY p.id DESC";
 
-        $stmt = $this->db->query($sql);
+    $stmt = $this->db->query($sql);
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 
   public function getDetailsByPemesananId(int $idPemesanan): array
 {

@@ -1,4 +1,3 @@
-
 <?php
 // app/views/model_pakaian/create.php
 
@@ -18,10 +17,11 @@ require_once __DIR__ . '/../layout/navbar.php';
 .form-card {
     border: none;
     border-radius: .75rem;
-    box-shadow: 0 .125rem .25rem rgba(0,0,0,.075);
+    box-shadow: 0 .125rem .25rem rgba(0, 0, 0, .075);
     background-color: #fff;
     overflow: hidden;
 }
+
 .ukuran-table th {
     font-size: .78rem;
     text-transform: uppercase;
@@ -30,9 +30,11 @@ require_once __DIR__ . '/../layout/navbar.php';
     background-color: #eef3f1 !important;
     white-space: nowrap;
 }
+
 .ukuran-table td {
     vertical-align: middle;
 }
+
 .ukuran-table input,
 .ukuran-table select {
     min-width: 100px;
@@ -59,17 +61,15 @@ require_once __DIR__ . '/../layout/navbar.php';
     </div>
 
     <?php if (!empty($flashError)): ?>
-        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm" role="alert">
-            <i class="fa-solid fa-triangle-exclamation me-1"></i>
-            <?= htmlspecialchars($flashError, ENT_QUOTES, 'UTF-8'); ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
-        </div>
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+        <?= htmlspecialchars($flashError, ENT_QUOTES, 'UTF-8'); ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+    </div>
     <?php endif; ?>
 
     <div class="card form-card">
-        <form id="formTambahModel"
-            action="index.php?action=model_pakaian_store"
-            method="POST"
+        <form id="formTambahModel" action="index.php?action=model_pakaian_store" method="POST"
             enctype="multipart/form-data">
 
             <div class="card-body p-4 p-md-5">
@@ -78,13 +78,8 @@ require_once __DIR__ . '/../layout/navbar.php';
                         <label for="namaModel" class="form-label fw-semibold">
                             Nama Model <span class="text-danger">*</span>
                         </label>
-                        <input type="text"
-                            id="namaModel"
-                            name="nama_model"
-                            class="form-control"
-                            maxlength="100"
-                            placeholder="Contoh: Kemeja Seragam atau Celana Chino"
-                            required>
+                        <input type="text" id="namaModel" name="nama_model" class="form-control" maxlength="100"
+                            placeholder="Contoh: Kemeja Seragam atau Celana Chino" required>
                     </div>
 
                     <div class="col-md-6">
@@ -103,12 +98,12 @@ require_once __DIR__ . '/../layout/navbar.php';
                         <select id="idMember" name="id_member" class="form-select">
                             <option value="">-- Pilih Member (Opsional) --</option>
                             <?php foreach ($members as $m): ?>
-                                <option value="<?= (int) $m['id']; ?>">
-                                    <?= htmlspecialchars($m['nama_lengkap'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
-                                    <?= !empty($m['nama_pic'])
+                            <option value="<?= (int) $m['id']; ?>">
+                                <?= htmlspecialchars($m['nama_lengkap'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+                                <?= !empty($m['nama_pic'])
                                         ? ' - ' . htmlspecialchars($m['nama_pic'], ENT_QUOTES, 'UTF-8')
                                         : ''; ?>
-                                </option>
+                            </option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -119,33 +114,22 @@ require_once __DIR__ . '/../layout/navbar.php';
                         </label>
                         <div class="input-group">
                             <span class="input-group-text fw-semibold">Rp</span>
-                            <input type="text"
-                                id="hargaDasarDisplay"
-                                class="form-control text-end fw-semibold"
-                                inputmode="numeric"
-                                placeholder="0"
-                                value="0"
-                                required>
+                            <input type="text" id="hargaDasarDisplay" class="form-control text-end fw-semibold"
+                                inputmode="numeric" placeholder="0" value="0" required>
                         </div>
                         <input type="hidden" id="hargaDasar" name="harga_dasar" value="0">
                     </div>
 
                     <div class="col-md-4">
                         <label for="fotoSampel" class="form-label fw-semibold">Foto Sampel</label>
-                        <input type="file"
-                            id="fotoSampel"
-                            name="foto_sampel"
-                            class="form-control"
+                        <input type="file" id="fotoSampel" name="foto_sampel" class="form-control"
                             accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
                         <div class="form-text">Format JPG, PNG, atau WEBP (maks. 3 MB).</div>
                     </div>
 
                     <div class="col-12">
                         <label for="catatan" class="form-label fw-semibold">Catatan</label>
-                        <textarea id="catatan"
-                            name="catatan"
-                            class="form-control"
-                            rows="2"
+                        <textarea id="catatan" name="catatan" class="form-control" rows="2"
                             placeholder="Catatan bahan, bordir, atau detail model..."></textarea>
                     </div>
                 </div>
@@ -154,32 +138,25 @@ require_once __DIR__ . '/../layout/navbar.php';
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
                             <h6 class="fw-bold text-dark mb-1">
-                                <i class="fa-solid fa-ruler me-1"
-                                    style="color:var(--primary-color,#2b5748);"></i>
+                                <i class="fa-solid fa-ruler me-1" style="color:var(--primary-color,#2b5748);"></i>
                                 Rincian Ukuran per Size
                             </h6>
                             <p class="text-muted small mb-0">
-                                Masukkan label ukuran seperti S, M, L, XL, kemudian tambahkan blok ukuran sesuai kategori.
+                                Masukkan label ukuran seperti S, M, L, XL, kemudian tambahkan blok ukuran sesuai
+                                kategori.
                             </p>
                         </div>
 
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <input type="text"
-                                id="inputLabelUkuranBaru"
-                                class="form-control form-control-sm"
-                                style="width:135px;"
-                                maxlength="20"
-                                placeholder="Size (S/M/L/XL)">
+                            <input type="text" id="inputLabelUkuranBaru" class="form-control form-control-sm"
+                                style="width:135px;" maxlength="20" placeholder="Size (S/M/L/XL)">
 
-                            <button type="button"
-                                class="btn btn-custom btn-sm px-3 py-2"
-                                id="btnTambahBlokUkuran">
+                            <button type="button" class="btn btn-custom btn-sm px-3 py-2" id="btnTambahBlokUkuran">
                                 <i class="fa-solid fa-layer-group me-1"></i>
                                 Tambah Blok Ukuran
                             </button>
 
-                            <button type="button"
-                                class="btn btn-outline-secondary btn-sm px-3 py-2"
+                            <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-2"
                                 id="btnTambahUkuran">
                                 <i class="fa-solid fa-plus me-1"></i>
                                 1 Baris
@@ -195,7 +172,6 @@ require_once __DIR__ . '/../layout/navbar.php';
                                     <th style="width:16%;">Ukuran</th>
                                     <th style="width:32%;">Nama Bagian</th>
                                     <th style="width:20%;">Ukuran (cm)</th>
-                                    <th style="width:22%;">Jenis Ukuran</th>
                                     <th style="width:10%;" class="text-center">Aksi</th>
                                 </tr>
                             </thead>
@@ -211,15 +187,11 @@ require_once __DIR__ . '/../layout/navbar.php';
                     </div>
                 </div>
 
-                <input type="hidden"
-                    name="detail_ukuran_json"
-                    id="detailUkuranJson"
-                    value="[]">
+                <input type="hidden" name="detail_ukuran_json" id="detailUkuranJson" value="[]">
             </div>
 
             <div class="card-footer bg-light px-4 py-3 d-flex justify-content-end gap-2">
-                <a href="index.php?action=model_pakaian"
-                    class="btn btn-secondary btn-sm px-3 py-2">
+                <a href="index.php?action=model_pakaian" class="btn btn-secondary btn-sm px-3 py-2">
                     Batal
                 </a>
                 <button type="submit" class="btn btn-custom btn-sm px-4 py-2" id="btnSimpanModel">

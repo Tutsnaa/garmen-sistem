@@ -43,7 +43,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                     <i class="fa-solid fa-user-gear me-2" style="color: var(--primary-color);"></i>Data Pengguna
                 </h3>
                 <p class="text-muted small mb-0">
-                    Kelola akun pengguna sistem, hak akses role (`Admin` / `Pegawai`), kontak, dan status aktif.
+                    Kelola akun pengguna sistem, hak akses role (`Admin` / `Pemilik`), kontak, dan status aktif.
                 </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
@@ -87,7 +87,7 @@ require_once __DIR__ . '/../layout/navbar.php';
                     <?php if (count($penggunaList) > 0): ?>
                     <?php $no = 1; foreach ($penggunaList as $row): ?>
                     <?php
-                        $role   = $row['role'] ?? 'Pegawai';
+                        $role   = $row['role'] ?? 'Pemilik';
                         $status = $row['status'] ?? 'Nonaktif';
                     ?>
                     <tr>
@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 '';
             document.getElementById('edit_email').value = this.dataset.email || '';
             document.getElementById('edit_no_telepon').value = this.dataset.noTelepon || '';
-            document.getElementById('edit_role').value = this.dataset.role || 'Pegawai';
+            document.getElementById('edit_role').value = this.dataset.role || 'Pemilik';
             document.getElementById('edit_status').value = this.dataset.status || 'Aktif';
             const sandiInp = document.getElementById('edit_kata_sandi');
             if (sandiInp) sandiInp.value = '';

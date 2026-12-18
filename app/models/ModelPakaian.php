@@ -19,84 +19,104 @@ class ModelPakaian
      * Mengambil seluruh model pakaian beserta detail ukurannya.
      * ========================================================= */
 
-    public function getAll(): array
-    {
-        $sql = "SELECT
-                    mp.id,
-                    mp.id_member,
-                    mp.kategori,
-                    mp.nama_model,
-                    mp.catatan,
-                    mp.foto_sampel,
-                    mp.harga_dasar,
-                    mp.created_at,
-                    mp.updated_at,
-                    m.nama_lengkap AS nama_member,
-                    m.nama_pic,
-                    COUNT(DISTINCT du.id) AS jumlah_detail_ukuran,
-                    COUNT(DISTINCT du.size_label) AS jumlah_ukuran
-                FROM {$this->table} mp
-                LEFT JOIN {$this->memberTable} m
-                    ON mp.id_member = m.id
-                LEFT JOIN {$this->detailTable} du
-                    ON du.id_model = mp.id
-                GROUP BY
-                    mp.id,
-                    mp.id_member,
-                    mp.kategori,
-                    mp.nama_model,
-                    mp.catatan,
-                    mp.foto_sampel,
-                    mp.harga_dasar,
-                    mp.created_at,
-                    mp.updated_at,
-                    m.nama_lengkap,
-                    m.nama_pic
-                ORDER BY mp.id DESC";
+   public function getAll(): array
+{
+    $sql = "SELECT
+                mp.id,
+                mp.id_member,
+                mp.kategori,
+                mp.nama_model,
+                mp.catatan,
+                mp.foto_sampel,
+                mp.harga_dasar,
+                mp.created_at,
+                mp.updated_at,
+                m.nama_lengkap AS nama_member,
+                m.nama_pic,
+                COUNT(DISTINCT du.id) AS jumlah_detail_ukuran,
+                COUNT(DISTINCT du.size_label) AS jumlah_ukuran,
+                GROUP_CONCAT(
+                    DISTINCT du.size_label
+                    ORDER BY du.size_label ASC
+                    SEPARATOR ', '
+                ) AS ukuran_dasar
+            FROM {$this->table} mp
+            LEFT JOIN {$this->memberTable} m
+                ON mp.id_member = m.id
+            LEFT JOIN {$this->detailTable} du
+                ON du.id_model = mp.id
+            GROUP BY
+                mp.id,
+                mp.id_member,
+                mp.kategori,
+                mp.nama_model,
+                mp.catatan,
+                mp.foto_sampel,
+                mp.harga_dasar,
+                mp.created_at,
+                mp.updated_at,
+                m.nama_lengkap,
+                m.nama_pic
+            ORDER BY mp.id DESC";
 
-        $stmt = $this->db->query($sql);
-        $models = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $stmt = $this->db->query($sql);
+    $models = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        foreach ($models as &$model) {
-            $idModel = (int) $model['id'];
-            $details = $this->getDetailUkuranByModelId($idModel);
+    foreach ($models as &$model) {
+        $idModel = (int) $model['id'];
+        $details = $this->getDetailUkuranByModelId($idModel);
 
-            $model['detail_ukuran'] = $details;
-            $model['detail_ukuran_grouped'] = $this->groupDetailUkuranBySize($details);
-        }
-
-        unset($model);
-
-        return $models;
+        $model['detail_ukuran'] = $details;
+        $model['detail_ukuran_grouped'] = $this->groupDetailUkuranBySize($details);
     }
+
+    unset($model);
+
+    return $models;
+}
 
     /* =========================================================
      * FIND BY ID
      * ========================================================= */
 
     public function findById(int $id): ?array
-    {
-        $sql = "SELECT *
-                FROM {$this->table}
-                WHERE id = :id
-                LIMIT 1";
+{
+    $sql = "SELECT
+                mp.id,
+                mp.id_member,
+                mp.kategori,
+                mp.nama_model,
+                mp.catatan,
+                mp.foto_sampel,
+                mp.harga_dasar,
+                mp.created_at,
+                mp.updated_at,
+                m.nama_lengkap AS nama_member,
+                m.nama_pic,
+                m.no_telepon,
+                m.status AS status_member
+            FROM {$this->table} mp
+            LEFT JOIN {$this->memberTable} m
+                ON mp.id_member = m.id
+            WHERE mp.id = :id
+            LIMIT 1";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([':id' => $id]);
+    $stmt = $this->db->prepare($sql);
+    $stmt->execute([':id' => $id]);
 
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$row) {
-            return null;
-        }
-
-        $details = $this->getDetailUkuranByModelId($id);
-
-        $row['detail_ukuran'] = $details;
-        $row['detail_ukuran_grouped'] = $this->groupDetailUkuranBySize($details);
-
-        return $row;
+    if (!$row) {
+        return null;
     }
+
+    $details = $this->getDetailUkuranByModelId($id);
+
+    $row['detail_ukuran'] = $details;
+    $row['detail_ukuran_grouped'] = $this->groupDetailUkuranBySize($details);
+
+    return $row;
+}
 
     /* =========================================================
      * GET DETAIL UKURAN

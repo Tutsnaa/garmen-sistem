@@ -50,9 +50,11 @@ require_once __DIR__ . '/../layout/navbar.php';
                 <a href="index.php?action=dashboard" class="btn btn-outline-secondary btn-sm px-3 py-2">
                     <i class="fa-solid fa-house me-1"></i> Dashboard
                 </a>
+                <?php if (($_SESSION['user']['role'] ?? '') !== 'Pemilik'): ?>
                 <a href="index.php?action=pemesanan_create" class="btn btn-custom btn-sm px-3 py-2">
                     <i class="fa-solid fa-plus me-1"></i> Buat Pemesanan Baru
                 </a>
+                <?php endif; ?>
             </div>
         </div>
     </div>
